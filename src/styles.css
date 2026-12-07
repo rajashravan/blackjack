@@ -499,3 +499,62 @@ kbd {
   .pip-sm { font-size: 15px; }
   .felt { padding-top: 18px; }
 }
+
+/* ---------- floating widget ---------- */
+html.is-widget, html.is-widget body { background: transparent; }
+.widget {
+  height: 100%; display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 20px; border: 1px solid var(--line-strong);
+  background: radial-gradient(ellipse 90% 70% at 50% 40%, var(--felt-1), var(--felt-2) 55%, var(--felt-3));
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.5);
+}
+.widget-bar {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px 16px;
+  background: rgba(4, 14, 9, 0.55); border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+}
+.widget-bar button { -webkit-app-region: no-drag; }
+.widget-bankroll { flex: 1; font-family: var(--serif); font-size: 17px; color: var(--gold-2); font-variant-numeric: tabular-nums; }
+.widget-icon {
+  width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04);
+  color: var(--muted); font-size: 14px;
+}
+.widget-icon:hover:not(:disabled) { color: var(--gold-2); border-color: var(--line-strong); }
+.widget-icon:disabled { opacity: 0.35; cursor: not-allowed; }
+.widget-felt { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 16px; -webkit-app-region: drag; }
+.widget-hand { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 112px; }
+.widget-hand-head { display: flex; gap: 8px; align-items: center; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(245, 226, 176, 0.55); }
+.widget-hand-head b { font-size: 12px; letter-spacing: 0; color: var(--gold-2); background: rgba(0, 0, 0, 0.4); border-radius: 999px; padding: 1px 8px; }
+.cards.widget-cards { padding-left: 36px; }
+.cards.widget-cards .card { margin-left: -36px; }
+.widget-result { height: 26px; text-align: center; font-weight: 700; font-size: 15px; animation: fadeIn 0.3s ease; }
+.widget-controls { display: flex; gap: 8px; justify-content: center; align-items: center; padding: 12px; background: rgba(4, 14, 9, 0.6); border-top: 1px solid var(--line); }
+.widget-action {
+  flex: 1; height: 42px; border-radius: 11px; border: 1px solid var(--line-strong); font-weight: 600; font-size: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  display: flex; align-items: center; justify-content: center;
+}
+.widget-action kbd { margin-left: 6px; }
+.widget-action:hover:not(:disabled) { border-color: var(--gold); background: rgba(226, 196, 132, 0.14); }
+.widget-action:disabled { opacity: 0.3; cursor: not-allowed; }
+.bet-stepper { display: flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 11px; overflow: hidden; height: 42px; }
+.bet-stepper button { width: 34px; height: 100%; border: none; background: rgba(255, 255, 255, 0.05); font-size: 18px; }
+.bet-stepper button:hover { background: rgba(226, 196, 132, 0.15); }
+.bet-stepper span { min-width: 62px; text-align: center; font-weight: 600; color: var(--gold-2); font-variant-numeric: tabular-nums; }
+.widget-deal { flex: 1; height: 42px; }
+.widget-wide { flex: 1; }
+
+.card.card-sm { width: 62px; height: 88px; }
+.card-sm .card-face { border-radius: 6px; }
+.card-sm .card-back { padding: 3px; }
+.card-sm .card-back-pattern { border-radius: 4px; }
+.card-sm .corner { top: 4px; left: 5px; }
+.card-sm .corner-bottom { top: auto; left: auto; bottom: 4px; right: 5px; }
+.card-sm .corner-rank { font-size: 14px; }
+.card-sm .corner-suit { font-size: 10px; }
+.card-sm .card-center { inset: 16px 11px; }
+.card-sm .pip { font-size: 12px; }
+.card-sm .pip-ace { font-size: 32px; }
+.card-sm .face-glyph { font-size: 22px; }
+.card-sm .face-letter { font-size: 13px; }
+.card-sm .face-suit { font-size: 9px; }

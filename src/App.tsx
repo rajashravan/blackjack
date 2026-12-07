@@ -6,22 +6,15 @@ import { Table } from './components/Table'
 import { cardValue, createShoe, valueLabel } from './engine/cards'
 import { gameReducer, initialState, legalActions, needsShuffle, STARTING_BANKROLL, tableVisibleValues } from './engine/game'
 import { type Action, analyzeHand, analyzeInsurance, evLoss, playerEdge } from './engine/odds'
-import { DEFAULT_RULES, type Rules } from './engine/rules'
+import type { Rules } from './engine/rules'
 import { categoryOf, chartRowKey, handLabel } from './engine/strategy'
+import { desktop, loadPrefs, savePrefs } from './state/desktop'
 import { type Decision, emptyStats, gradeOf, loadJSON, recordDecision, recordHand, saveJSON, type Stats } from './state/stats'
 
-interface Prefs {
-  beginner: boolean
-  quiz: boolean
-  rules: Rules
-  bankroll: number
-}
-
-const PREFS_KEY = 'bj.prefs.v1'
 const STATS_KEY = 'bj.stats.v1'
 
 export function App() {
-  const savedPrefs = useMemo(() => loadJSON<Prefs>(PREFS_KEY, { beginner: true, quiz: false, rules: DEFAULT_RULES, bankroll: STARTING_BANKROLL }), [])
+  const savedPrefs = useMemo(loadPrefs, [])
   const [s, dispatch] = useReducer(gameReducer, undefined, () => initialState(savedPrefs.rules, savedPrefs.bankroll))
   const [beginner, setBeginner] = useState(savedPrefs.beginner)
   const [quiz, setQuiz] = useState(savedPrefs.quiz)
@@ -31,7 +24,7 @@ export function App() {
   const [peek, setPeek] = useState(false)
   const [modal, setModal] = useState<'chart' | 'stats' | 'settings'>()
 
-  useEffect(() => saveJSON(PREFS_KEY, { beginner, quiz, rules: s.rules, bankroll: s.bankroll }), [beginner, quiz, s.rules, s.bankroll])
+  useEffect(() => savePrefs({ beginner, quiz, rules: s.rules, bankroll: s.bankroll }), [beginner, quiz, s.rules, s.bankroll])
   useEffect(() => saveJSON(STATS_KEY, stats), [stats])
 
   const legal = useMemo(() => legalActions(s), [s])
@@ -170,6 +163,16 @@ export function App() {
             <span className="bankroll-amt">${s.bankroll.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
           </div>
           <Toggle on={beginner} onChange={setBeginner} label="Beginner mode" />
+          {desktop && (
+            <button
+              className="icon-btn"
+              onClick={desktop.openWidget}
+              disabled={midHand}
+              title={midHand ? 'Finish this hand to switch to the widget' : 'Float as a small widget'}
+            >
+              ⧉
+            </button>
+          )}
           <button className="icon-btn" onClick={() => setModal('chart')} title="Strategy chart">
             ▦
           </button>
