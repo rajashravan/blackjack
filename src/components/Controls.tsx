@@ -44,11 +44,14 @@ export function Controls(p: Props) {
           ))}
         </div>
         <div className="control-buttons">
-          {s.phase === 'betting' && s.bet > 0 && (
-            <button className="btn btn-ghost" onClick={p.onClear}>
-              Clear
-            </button>
-          )}
+          {/* Always rendered (hidden when unused) so the chips don't shift when the first one is added. */}
+          <button
+            className={`btn btn-ghost ${s.phase === 'betting' && s.bet > 0 ? '' : 'is-hidden'}`}
+            onClick={p.onClear}
+            disabled={!(s.phase === 'betting' && s.bet > 0)}
+          >
+            Clear
+          </button>
           <button className="btn btn-gold btn-deal" onClick={p.onDeal} disabled={nextBet <= 0}>
             {s.phase === 'settled' ? `Deal again · $${nextBet}` : nextBet > 0 ? `Deal · $${nextBet}` : 'Pick a chip'}
             <kbd>Space</kbd>
