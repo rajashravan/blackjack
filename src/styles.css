@@ -558,3 +558,13 @@ html.is-widget, html.is-widget body { background: transparent; }
 .card-sm .face-glyph { font-size: 22px; }
 .card-sm .face-letter { font-size: 13px; }
 .card-sm .face-suit { font-size: 9px; }
+
+html.in-pip, html.in-pip body { background: var(--felt-3); }
+html.in-pip .widget { border-radius: 0; border: none; }
+html.in-pip .widget-bar { -webkit-app-region: no-drag; }
+.pip-placeholder {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(ellipse 80% 70% at 50% 40%, var(--felt-2), var(--felt-3));
+}
+.pip-placeholder .brand-mark { font-size: 40px; }
+.pip-placeholder p { font-family: var(--serif); font-size: 22px; margin: 0; }

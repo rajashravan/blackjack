@@ -3,7 +3,7 @@ import { PlayingCard } from './components/PlayingCard'
 import { cardValue, createShoe, handTotal } from './engine/cards'
 import { gameReducer, initialState, legalActions, needsShuffle, STARTING_BANKROLL } from './engine/game'
 import type { Action } from './engine/odds'
-import { desktop, loadPrefs, savePrefs } from './state/desktop'
+import { loadPrefs, savePrefs } from './state/desktop'
 
 const BETS = [5, 10, 25, 50, 100, 250, 500]
 const WIDGET_ACTIONS: { action: Action; label: string; key: string }[] = [
@@ -14,7 +14,7 @@ const WIDGET_ACTIONS: { action: Action; label: string; key: string }[] = [
 
 const money = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
 
-export function Widget() {
+export function Widget({ win = window, onClose }: { win?: Window; onClose?: () => void }) {
   const prefs = useMemo(loadPrefs, [])
   const [s, dispatch] = useReducer(gameReducer, undefined, () => initialState(prefs.rules, prefs.bankroll))
   const [bet, setBet] = useState(prefs.widgetBet)
@@ -56,9 +56,9 @@ export function Widget() {
       const hit = WIDGET_ACTIONS.find((w) => w.key.toLowerCase() === k)
       if (hit && s.phase === 'playing') play(hit.action)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [between, deal, play, s.phase])
+    win.addEventListener('keydown', onKey)
+    return () => win.removeEventListener('keydown', onKey)
+  }, [win, between, deal, play, s.phase])
 
   const hand = s.hands[0]
   const dealerTotal = s.holeRevealed ? handTotal(s.dealer).total : s.dealer[0] ? cardValue(s.dealer[0]) === 1 ? 11 : cardValue(s.dealer[0]) : undefined
@@ -73,8 +73,8 @@ export function Widget() {
       <header className="widget-bar">
         <span className="brand-mark">♠</span>
         <span className="widget-bankroll">{money(s.bankroll)}</span>
-        {desktop && (
-          <button className="widget-icon" onClick={desktop.closeWidget} disabled={!between} title={between ? 'Back to the full app' : 'Finish this hand first'}>
+        {onClose && (
+          <button className="widget-icon" onClick={onClose} disabled={!between} title={between ? 'Back to the full app' : 'Finish this hand first'}>
             ⤢
           </button>
         )}

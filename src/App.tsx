@@ -8,12 +8,12 @@ import { gameReducer, initialState, legalActions, needsShuffle, STARTING_BANKROL
 import { type Action, analyzeHand, analyzeInsurance, evLoss, playerEdge } from './engine/odds'
 import type { Rules } from './engine/rules'
 import { categoryOf, chartRowKey, handLabel } from './engine/strategy'
-import { desktop, loadPrefs, savePrefs } from './state/desktop'
+import { loadPrefs, savePrefs } from './state/desktop'
 import { type Decision, emptyStats, gradeOf, loadJSON, recordDecision, recordHand, saveJSON, type Stats } from './state/stats'
 
 const STATS_KEY = 'bj.stats.v1'
 
-export function App() {
+export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
   const savedPrefs = useMemo(loadPrefs, [])
   const [s, dispatch] = useReducer(gameReducer, undefined, () => initialState(savedPrefs.rules, savedPrefs.bankroll))
   const [beginner, setBeginner] = useState(savedPrefs.beginner)
@@ -163,10 +163,10 @@ export function App() {
             <span className="bankroll-amt">${s.bankroll.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
           </div>
           <Toggle on={beginner} onChange={setBeginner} label="Beginner mode" />
-          {desktop && (
+          {onOpenWidget && (
             <button
               className="icon-btn"
-              onClick={desktop.openWidget}
+              onClick={onOpenWidget}
               disabled={midHand}
               title={midHand ? 'Finish this hand to switch to the widget' : 'Float as a small widget'}
             >
