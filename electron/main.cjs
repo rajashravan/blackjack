@@ -70,7 +70,8 @@ function openWidget() {
     webPreferences,
   })
   widgetWin.setAlwaysOnTop(true, 'floating')
-  widgetWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  // visibleOnFullScreen would turn the app into a Dock-less accessory app on macOS, so leave it off.
+  widgetWin.setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true })
   widgetWin.once('ready-to-show', () => widgetWin.show())
   widgetWin.on('moved', () => {
     const [x, y] = widgetWin.getPosition()
@@ -94,6 +95,8 @@ ipcMain.on('widget:open', openWidget)
 ipcMain.on('widget:close', () => widgetWin?.close())
 
 app.whenReady().then(() => {
+  // Packaged builds get the icon from the bundle; `npm run dev` needs it set by hand.
+  if (!app.isPackaged && process.platform === 'darwin') app.dock?.setIcon(path.join(__dirname, '..', 'build', 'icon.png'))
   createMainWindow()
   app.on('activate', () => {
     if (widgetWin) widgetWin.focus()

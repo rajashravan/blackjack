@@ -46,10 +46,12 @@
     ],
     "mac": {
       "category": "public.app-category.card-games",
-      "target": "dir"
+      "target": "dir",
+      "icon": "build/icon.icns"
     },
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     }
   }
 }

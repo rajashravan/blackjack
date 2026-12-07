@@ -6,6 +6,7 @@ const path = require('node:path')
 const out = process.argv[process.argv.length - 1]
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 require('../electron/main.cjs')
+app.on('web-contents-created', (_e, wc) => wc.on('console-message', (e) => console.log('[renderer]', e.message ?? e)))
 
 app.whenReady().then(async () => {
   fs.mkdirSync(out, { recursive: true })
@@ -14,6 +15,7 @@ app.whenReady().then(async () => {
   await main.webContents.executeJavaScript('window.desktop.openWidget()')
   await sleep(1500)
   const widget = BrowserWindow.getAllWindows().find((w) => w !== main)
+  console.log('dock visible during widget:', app.dock.isVisible())
   console.log('widget open:', !!widget, 'main hidden:', !main.isVisible(), 'on top:', widget?.isAlwaysOnTop(), 'size:', widget?.getSize())
   const js = (c) => widget.webContents.executeJavaScript(c)
   fs.writeFileSync(path.join(out, 'widget-betting.png'), (await widget.webContents.capturePage()).toPNG())
@@ -26,7 +28,8 @@ app.whenReady().then(async () => {
   const bankroll = await js(`document.querySelector('.widget-bankroll').textContent`)
   await js('window.desktop.closeWidget()')
   await sleep(2000)
-  const mainBankroll = await main.webContents.executeJavaScript(`document.querySelector('.bankroll-amt').textContent`)
+  await sleep(1500)
+  const mainBankroll = await main.webContents.executeJavaScript(`document.querySelector('.bankroll-amt')?.textContent ?? ('MISSING: ' + document.body.innerText.slice(0, 200))`)
   console.log('widget bankroll', bankroll, '→ app bankroll', mainBankroll, 'main visible:', main.isVisible(), 'windows:', BrowserWindow.getAllWindows().length)
   app.quit()
 })
