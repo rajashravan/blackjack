@@ -8,14 +8,15 @@ import { gameReducer, initialState, legalActions, needsShuffle, STARTING_BANKROL
 import { type Action, analyzeHand, analyzeInsurance, evLoss, playerEdge } from './engine/odds'
 import type { Rules } from './engine/rules'
 import { categoryOf, chartRowKey, handLabel } from './engine/strategy'
-import { loadPrefs, savePrefs } from './state/desktop'
+import { loadGame, loadPrefs, savePrefs, saveGame } from './state/desktop'
 import { type Decision, emptyStats, gradeOf, loadJSON, recordDecision, recordHand, saveJSON, type Stats } from './state/stats'
 
 const STATS_KEY = 'bj.stats.v1'
 
 export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
   const savedPrefs = useMemo(loadPrefs, [])
-  const [s, dispatch] = useReducer(gameReducer, undefined, () => initialState(savedPrefs.rules, savedPrefs.bankroll))
+  const [s, dispatch] = useReducer(gameReducer, undefined, () => loadGame() ?? initialState(savedPrefs.rules, savedPrefs.bankroll))
+  useEffect(() => saveGame(s), [s])
   const [beginner, setBeginner] = useState(savedPrefs.beginner)
   const [quiz, setQuiz] = useState(savedPrefs.quiz)
   const [stats, setStats] = useState<Stats>(() => loadJSON(STATS_KEY, emptyStats()))
@@ -167,8 +168,8 @@ export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
             <button
               className="icon-btn"
               onClick={onOpenWidget}
-              disabled={midHand}
-              title={midHand ? 'Finish this hand to switch to the widget' : 'Float as a small widget'}
+              disabled={s.hands.length > 1}
+              title={s.hands.length > 1 ? 'Finish your split hands to switch to the widget' : 'Float as a small widget'}
             >
               ⧉
             </button>

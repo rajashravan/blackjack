@@ -3,7 +3,7 @@ import { PlayingCard } from './components/PlayingCard'
 import { cardValue, createShoe, handTotal } from './engine/cards'
 import { gameReducer, initialState, legalActions, needsShuffle, STARTING_BANKROLL } from './engine/game'
 import type { Action } from './engine/odds'
-import { loadPrefs, savePrefs } from './state/desktop'
+import { loadGame, loadPrefs, savePrefs, saveGame } from './state/desktop'
 
 const BETS = [5, 10, 25, 50, 100, 250, 500]
 const WIDGET_ACTIONS: { action: Action; label: string; key: string }[] = [
@@ -16,7 +16,8 @@ const money = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDi
 
 export function Widget({ win = window, onClose }: { win?: Window; onClose?: () => void }) {
   const prefs = useMemo(loadPrefs, [])
-  const [s, dispatch] = useReducer(gameReducer, undefined, () => initialState(prefs.rules, prefs.bankroll))
+  const [s, dispatch] = useReducer(gameReducer, undefined, () => loadGame() ?? initialState(prefs.rules, prefs.bankroll))
+  useEffect(() => saveGame(s), [s])
   const [bet, setBet] = useState(prefs.widgetBet)
 
   useEffect(() => savePrefs({ bankroll: s.bankroll, widgetBet: bet }), [s.bankroll, bet])
@@ -60,7 +61,7 @@ export function Widget({ win = window, onClose }: { win?: Window; onClose?: () =
     return () => win.removeEventListener('keydown', onKey)
   }, [win, between, deal, play, s.phase])
 
-  const hand = s.hands[0]
+  const hand = s.hands[s.active] ?? s.hands[s.hands.length - 1]
   const dealerTotal = s.holeRevealed ? handTotal(s.dealer).total : s.dealer[0] ? cardValue(s.dealer[0]) === 1 ? 11 : cardValue(s.dealer[0]) : undefined
   const net = s.roundNet
   const stepBet = (dir: 1 | -1) => {
@@ -74,7 +75,7 @@ export function Widget({ win = window, onClose }: { win?: Window; onClose?: () =
         <span className="brand-mark">♠</span>
         <span className="widget-bankroll">{money(s.bankroll)}</span>
         {onClose && (
-          <button className="widget-icon" onClick={onClose} disabled={!between} title={between ? 'Back to the full app' : 'Finish this hand first'}>
+          <button className="widget-icon" onClick={onClose} title="Back to the full app">
             ⤢
           </button>
         )}
