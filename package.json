@@ -1,0 +1,55 @@
+{
+  "name": "twenty-one",
+  "version": "1.0.0",
+  "description": "Blackjack with a coach that shows you the odds",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "concurrently -k -n vite,app \"vite\" \"wait-on tcp:5199 && VITE_DEV_URL=http://localhost:5199 electron .\"",
+    "build": "tsc && vite build",
+    "start": "vite build && electron .",
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "dist": "vite build && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac dir"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "wait-on": "^9.5.1"
+  },
+  "allowScripts": {
+    "electron-winstaller": false
+  },
+  "productName": "Twenty-One",
+  "private": true,
+  "build": {
+    "appId": "com.local.twentyone",
+    "productName": "Twenty-One",
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.card-games",
+      "target": "dir"
+    },
+    "directories": {
+      "output": "release"
+    }
+  }
+}
