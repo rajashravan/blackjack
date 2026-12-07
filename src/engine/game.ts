@@ -39,6 +39,8 @@ export interface GameState {
   insuranceNet?: number
   roundNet?: number
   round: number
+  /** Rounds lost in a row (pushes don't break it), for the martingale bet suggestion. */
+  lossStreak?: number
 }
 
 export type GameAction =
@@ -51,6 +53,7 @@ export type GameAction =
   | { type: 'NEW_ROUND' }
   | { type: 'SET_RULES'; rules: Rules; newShoe: Card[] }
   | { type: 'RESET_BANKROLL'; amount: number }
+  | { type: 'RESET_STREAK' }
 
 export const STARTING_BANKROLL = 1000
 
@@ -185,6 +188,7 @@ function settle(s: GameState) {
     roundNet += s.insuranceNet
   }
   s.roundNet = roundNet
+  s.lossStreak = roundNet < 0 ? (s.lossStreak ?? 0) + 1 : roundNet > 0 ? 0 : (s.lossStreak ?? 0)
   s.phase = 'settled'
 }
 
@@ -316,7 +320,9 @@ export function gameReducer(state: GameState, a: GameAction): GameState {
         bankroll: state.bankroll + (state.phase === 'settled' || state.phase === 'betting' ? 0 : activeStake(state)),
       }
     case 'RESET_BANKROLL':
-      return { ...state, ...CLEAR_TABLE, bankroll: a.amount, bet: 0 }
+      return { ...state, ...CLEAR_TABLE, bankroll: a.amount, bet: 0, lossStreak: 0 }
+    case 'RESET_STREAK':
+      return { ...state, lossStreak: 0 }
   }
 }
 
@@ -343,4 +349,25 @@ export function tableVisibleValues(s: GameState): number[] {
   const vals = s.hands.flatMap((h) => h.cards.map(cardValue))
   if (s.dealer[0]) vals.push(cardValue(s.dealer[0]))
   return vals
+}
+
+export interface MartingaleAdvice {
+  /** What the system says to bet next: the base bet doubled once per loss in the current streak. */
+  bet: number
+  streak: number
+  /** How many doubling bets in a row, starting with this one, the bankroll can cover. */
+  betsCovered: number
+  /** The biggest bet in that run. */
+  biggestBet: number
+}
+
+export function martingaleAdvice(base: number, streak: number, bankroll: number): MartingaleAdvice {
+  const bet = base * 2 ** streak
+  let betsCovered = 0
+  let spent = 0
+  while (spent + bet * 2 ** betsCovered <= bankroll) {
+    spent += bet * 2 ** betsCovered
+    betsCovered++
+  }
+  return { bet, streak, betsCovered, biggestBet: betsCovered ? bet * 2 ** (betsCovered - 1) : 0 }
 }

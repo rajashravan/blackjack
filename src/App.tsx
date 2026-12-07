@@ -4,7 +4,7 @@ import { Controls } from './components/Controls'
 import { SettingsModal, StatsModal, StrategyChartModal, Toggle } from './components/Modals'
 import { Table } from './components/Table'
 import { cardValue, createShoe, valueLabel } from './engine/cards'
-import { gameReducer, initialState, legalActions, needsShuffle, STARTING_BANKROLL, tableVisibleValues } from './engine/game'
+import { gameReducer, initialState, legalActions, martingaleAdvice, needsShuffle, STARTING_BANKROLL, tableVisibleValues } from './engine/game'
 import { type Action, analyzeHand, analyzeInsurance, evLoss, playerEdge } from './engine/odds'
 import type { Rules } from './engine/rules'
 import { categoryOf, chartRowKey, handLabel } from './engine/strategy'
@@ -27,6 +27,8 @@ export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
   useEffect(() => saveGame(s), [s])
   const [beginner, setBeginner] = useState(savedPrefs.beginner)
   const [quiz, setQuiz] = useState(savedPrefs.quiz)
+  const [martingale, setMartingale] = useState(savedPrefs.martingale)
+  const [martingaleBase, setMartingaleBase] = useState(savedPrefs.martingaleBase)
   const [stats, setStats] = useState<Stats>(() => loadJSON(STATS_KEY, emptyStats()))
   // The round's coaching survives reloads (e.g. coming back from the widget) as long as it's still the same round.
   const savedRound = useMemo(() => loadJSON<SavedRound>(ROUND_KEY, { round: -1, decisions: [] }), [])
@@ -37,7 +39,11 @@ export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
   const [peek, setPeek] = useState(false)
   const [modal, setModal] = useState<'chart' | 'stats' | 'settings'>()
 
-  useEffect(() => savePrefs({ beginner, quiz, rules: s.rules, bankroll: s.bankroll }), [beginner, quiz, s.rules, s.bankroll])
+  useEffect(
+    () => savePrefs({ beginner, quiz, rules: s.rules, bankroll: s.bankroll, martingale, martingaleBase }),
+    [beginner, quiz, s.rules, s.bankroll, martingale, martingaleBase],
+  )
+  const martingaleTip = martingale ? martingaleAdvice(martingaleBase, s.lossStreak ?? 0, s.bankroll) : undefined
   useEffect(() => saveJSON(STATS_KEY, stats), [stats])
 
   const legal = useMemo(() => legalActions(s), [s])
@@ -192,7 +198,7 @@ export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
           <button className="icon-btn" onClick={() => setModal('stats')} title="Your progress">
             ◔
           </button>
-          <button className="icon-btn" onClick={() => setModal('settings')} title="Table rules">
+          <button className="icon-btn" onClick={() => setModal('settings')} title="Settings">
             ⚙
           </button>
         </div>
@@ -208,6 +214,12 @@ export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
             insurance={insurance}
             showOdds={beginner && (!quiz || peek)}
             onChip={(amount) => dispatch({ type: 'ADD_CHIP', amount })}
+            martingale={martingaleTip}
+            onSetBet={(amount) => {
+              dispatch({ type: 'CLEAR_BET' })
+              dispatch({ type: 'ADD_CHIP', amount })
+            }}
+            onResetStreak={() => dispatch({ type: 'RESET_STREAK' })}
             onClear={() => dispatch({ type: 'CLEAR_BET' })}
             onDeal={deal}
             onPlay={play}
@@ -246,6 +258,10 @@ export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
           onChange={changeRules}
           onClose={() => setModal(undefined)}
           onResetBankroll={() => dispatch({ type: 'RESET_BANKROLL', amount: STARTING_BANKROLL })}
+          martingale={martingale}
+          martingaleBase={martingaleBase}
+          onMartingale={setMartingale}
+          onMartingaleBase={setMartingaleBase}
         />
       )}
     </div>

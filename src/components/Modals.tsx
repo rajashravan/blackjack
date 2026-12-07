@@ -166,7 +166,15 @@ export function SettingsModal({
   onClose,
   onResetBankroll,
   midHand,
+  martingale,
+  martingaleBase,
+  onMartingale,
+  onMartingaleBase,
 }: {
+  martingale: boolean
+  martingaleBase: number
+  onMartingale: (on: boolean) => void
+  onMartingaleBase: (base: number) => void
   rules: Rules
   houseEdge: number
   onChange: (r: Rules) => void
@@ -176,7 +184,7 @@ export function SettingsModal({
 }) {
   const set = <K extends keyof Rules>(k: K, v: Rules[K]) => onChange({ ...rules, [k]: v })
   return (
-    <Modal title="Table rules" onClose={onClose}>
+    <Modal title="Settings" onClose={onClose}>
       {midHand && <p className="warn">Changing rules now ends the current hand. Your bet is returned and the shoe is reshuffled.</p>}
       <div className="settings">
         <Setting label="Decks in the shoe" hint="Fewer decks are slightly better for you.">
@@ -230,6 +238,23 @@ export function SettingsModal({
           <>
             Player edge with perfect play: <b className="pos">+{pct(houseEdge, 2)}</b>. These rules favor you.
           </>
+        )}
+      </div>
+      <h3 className="section-title">Betting system</h3>
+      <div className="settings">
+        <Setting label="Martingale" hint="Shows what to bet: double after every loss, back to the base bet after a win. It can't beat the house edge. It trades lots of small wins for rare, huge losses.">
+          <Toggle on={martingale} onChange={onMartingale} />
+        </Setting>
+        {martingale && (
+          <Setting label="Base bet">
+            <div className="seg-control">
+              {[5, 10, 25, 50, 100].map((b) => (
+                <button key={b} className={martingaleBase === b ? 'on' : ''} onClick={() => onMartingaleBase(b)}>
+                  ${b}
+                </button>
+              ))}
+            </div>
+          </Setting>
         )}
       </div>
       <div className="modal-actions">

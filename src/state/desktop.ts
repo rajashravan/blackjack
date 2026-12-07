@@ -11,12 +11,14 @@ export interface Prefs {
   rules: Rules
   bankroll: number
   widgetBet: number
+  martingale: boolean
+  martingaleBase: number
 }
 
 export const PREFS_KEY = 'bj.prefs.v1'
 
 export function loadPrefs(): Prefs {
-  const p = loadJSON<Prefs>(PREFS_KEY, { beginner: true, quiz: false, rules: DEFAULT_RULES, bankroll: STARTING_BANKROLL, widgetBet: 25 })
+  const p = loadJSON<Prefs>(PREFS_KEY, { beginner: true, quiz: false, rules: DEFAULT_RULES, bankroll: STARTING_BANKROLL, widgetBet: 25, martingale: false, martingaleBase: 10 })
   // Fill in rules added since these prefs were saved.
   return { ...p, rules: { ...DEFAULT_RULES, ...p.rules } }
 }

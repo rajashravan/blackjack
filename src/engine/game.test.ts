@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Rank } from './cards'
-import { type GameState, gameReducer, initialState, legalActions } from './game'
+import { type GameState, gameReducer, initialState, legalActions, martingaleAdvice } from './game'
 import { DEFAULT_RULES } from './rules'
 
 // Deal order: player, dealer up, player, dealer hole, then draws.
@@ -133,5 +133,23 @@ describe('free doubles and free splits', () => {
     const s = dealWith(['10', '6', 'K', '10'], 100, free)
     s.bankroll = 0
     expect(legalActions(s)).not.toContain('split')
+  })
+})
+
+describe('martingale', () => {
+  it('doubles after each loss and resets after a win', () => {
+    let s = dealWith(['9', 'K', '9', 'A']) // dealer blackjack: loss
+    expect(s.lossStreak).toBe(1)
+    s = gameReducer(s, { type: 'DEAL', newShoe: stacked(['10', '10', '6', '7']) })
+    s = gameReducer(s, { type: 'PLAY', action: 'surrender' }) // loss
+    expect(s.lossStreak).toBe(2)
+    s = gameReducer(s, { type: 'DEAL', newShoe: stacked(['A', '9', 'K', '7']) }) // blackjack: win
+    expect(s.lossStreak).toBe(0)
+  })
+
+  it('says what to bet and how long the bankroll lasts', () => {
+    expect(martingaleAdvice(10, 3, 1000)).toEqual({ bet: 80, streak: 3, betsCovered: 3, biggestBet: 320 }) // 80+160+320 = 560
+    expect(martingaleAdvice(10, 0, 1000).betsCovered).toBe(6) // 10..320 = 630
+    expect(martingaleAdvice(10, 7, 1000).betsCovered).toBe(0) // $1,280 > bankroll
   })
 })

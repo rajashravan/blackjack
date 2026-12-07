@@ -1,4 +1,4 @@
-import { type GameState, isFreeDouble, isFreeSplit } from '../engine/game'
+import { type GameState, isFreeDouble, isFreeSplit, type MartingaleAdvice } from '../engine/game'
 import { type Action, ACTION_ORDER, type Analysis, type InsuranceAnalysis } from '../engine/odds'
 import { ACTION_LABEL, pct, per100 } from '../engine/strategy'
 import { Chip, CHIP_VALUES } from './PlayingCard'
@@ -18,6 +18,9 @@ interface Props {
   onPlay: (a: Action) => void
   onInsurance: (take: boolean) => void
   onResetBankroll: () => void
+  martingale?: MartingaleAdvice
+  onSetBet: (amount: number) => void
+  onResetStreak: () => void
 }
 
 export function Controls(p: Props) {
@@ -38,6 +41,11 @@ export function Controls(p: Props) {
     }
     return (
       <div className="controls">
+        {p.martingale && (
+          <div className="mg-row">
+            <MartingaleHint m={p.martingale} currentBet={s.phase === 'betting' ? s.bet : 0} onSetBet={p.onSetBet} onResetStreak={p.onResetStreak} />
+          </div>
+        )}
         <div className="chip-rack">
           {CHIP_VALUES.map((v) => (
             <Chip key={v} value={v} onClick={() => p.onChip(v)} disabled={v > s.bankroll} />
@@ -127,5 +135,42 @@ function ActionButton(props: { label: string; hotkey: string; onClick: () => voi
         </span>
       )}
     </button>
+  )
+}
+
+const fmt = (n: number) => `$${n.toLocaleString()}`
+
+/** Its own row above the chips, present for the whole betting phase, so clicking chips never moves anything. */
+function MartingaleHint({ m, currentBet, onSetBet, onResetStreak }: { m: MartingaleAdvice; currentBet: number; onSetBet: (n: number) => void; onResetStreak: () => void }) {
+  const streakText = m.streak === 0 ? 'Fresh start' : `${m.streak} loss${m.streak === 1 ? '' : 'es'} in a row`
+  if (m.betsCovered === 0)
+    return (
+      <div className="martingale-hint broke-hint">
+        <span>
+          <b>Martingale says bet {fmt(m.bet)}</b>, but your bankroll can't cover it. This is how the system breaks: one long losing streak wipes out all the small wins.
+        </span>
+        <button className="btn btn-ghost" onClick={onResetStreak}>
+          Start over
+        </button>
+      </div>
+    )
+  const following = currentBet === m.bet
+  return (
+    <div className="martingale-hint">
+      <span className="mg-label">Martingale</span>
+      <span>
+        <b>Bet {fmt(m.bet)}</b>
+        <span className="muted">
+          {' '}· {streakText} · your bankroll covers {m.betsCovered === 1 ? 'just this bet' : `${m.betsCovered} bets in a row (${fmt(m.bet)} → ${fmt(m.biggestBet)})`}
+        </span>
+      </span>
+      {following ? (
+        <span className="mg-ok">✓ Set</span>
+      ) : (
+        <button className="btn btn-gold mg-use" onClick={() => onSetBet(m.bet)}>
+          Bet {fmt(m.bet)}
+        </button>
+      )}
+    </div>
   )
 }

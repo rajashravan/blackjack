@@ -54,7 +54,7 @@ app.whenReady().then(async () => {
   await click('.icon-btn[title="Your progress"]')
   await snap('6-stats')
   await js(`window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))`)
-  await click('.icon-btn[title="Table rules"]')
+  await click('.icon-btn[title="Settings"]')
   await snap('7-settings')
   app.quit()
 })

@@ -1,7 +1,7 @@
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { PlayingCard } from './components/PlayingCard'
 import { cardValue, createShoe, handTotal } from './engine/cards'
-import { gameReducer, initialState, legalActions, needsShuffle, STARTING_BANKROLL } from './engine/game'
+import { gameReducer, initialState, legalActions, martingaleAdvice, needsShuffle, STARTING_BANKROLL } from './engine/game'
 import type { Action } from './engine/odds'
 import { loadGame, loadPrefs, savePrefs, saveGame } from './state/desktop'
 
@@ -49,6 +49,7 @@ export function Widget({ win = window, onClose, onResize }: { win?: Window; onCl
 
   const legal = legalActions(s)
   const between = s.phase === 'betting' || s.phase === 'settled'
+  const mg = prefs.martingale ? martingaleAdvice(prefs.martingaleBase, s.lossStreak ?? 0, s.bankroll) : undefined
   const affordable = Math.min(bet, s.bankroll)
 
   const deal = useCallback(() => {
@@ -111,6 +112,11 @@ export function Widget({ win = window, onClose, onResize }: { win?: Window; onCl
           ) : s.phase === 'dealer' ? (
             <span className="muted">Dealer's turn…</span>
           ) : null}
+          {mg && between && (
+            <button className={`widget-mg ${affordable === mg.bet ? 'is-set' : ''}`} onClick={() => setBet(mg.bet)} disabled={mg.betsCovered === 0}>
+              {mg.betsCovered === 0 ? `Martingale: ${money(mg.bet)}, can't cover it` : `${affordable === mg.bet ? '✓ ' : ''}Martingale: bet ${money(mg.bet)}`}
+            </button>
+          )}
         </div>
 
         <WidgetHand label="You" total={hand ? handTotal(hand.cards).total : undefined}>
