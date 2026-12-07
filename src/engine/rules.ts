@@ -7,6 +7,10 @@ export interface Rules {
   surrender: boolean
   /** Blackjack payout as a multiple of the bet: 1.5 for 3:2, 1.2 for 6:5. */
   blackjackPays: number
+  /** Free Bet style: the house funds doubles on two-card hard 9, 10 and 11. */
+  freeDoubles: boolean
+  /** Free Bet style: the house funds splits of any pair except 10-value cards. */
+  freeSplits: boolean
   maxHands: number
   /** Fraction of the shoe dealt before reshuffling. */
   penetration: number
@@ -18,6 +22,8 @@ export const DEFAULT_RULES: Rules = {
   doubleAfterSplit: true,
   surrender: true,
   blackjackPays: 1.5,
+  freeDoubles: false,
+  freeSplits: false,
   maxHands: 4,
   penetration: 0.75,
 }
@@ -29,5 +35,7 @@ export function rulesSummary(r: Rules): string {
     r.doubleAfterSplit ? 'Double after split' : 'No double after split',
     r.surrender ? 'Late surrender' : 'No surrender',
     r.blackjackPays === 1.5 ? 'Blackjack pays 3:2' : 'Blackjack pays 6:5',
+    ...(r.freeDoubles ? ['Free doubles on 9–11'] : []),
+    ...(r.freeSplits ? ['Free splits'] : []),
   ].join(' · ')
 }

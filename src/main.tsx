@@ -48,4 +48,4 @@ function Root() {
 const isWidget = window.location.hash === '#widget'
 if (isWidget) document.documentElement.classList.add('is-widget')
 
-createRoot(document.getElementById('root')!).render(isWidget ? <Widget onClose={desktop?.closeWidget} /> : <Root />)
+createRoot(document.getElementById('root')!).render(isWidget ? <Widget onClose={desktop?.closeWidget} onResize={desktop?.resizeWidget} /> : <Root />)

@@ -568,3 +568,14 @@ html.in-pip .widget-bar { -webkit-app-region: no-drag; }
 }
 .pip-placeholder .brand-mark { font-size: 40px; }
 .pip-placeholder p { font-family: var(--serif); font-size: 22px; margin: 0; }
+.bet-amount em.free-chip { color: var(--win); }
+.widget { position: relative; }
+.widget-grip {
+  position: absolute; right: 3px; bottom: 3px; width: 18px; height: 18px; cursor: nwse-resize; z-index: 5;
+  -webkit-app-region: no-drag;
+  background:
+    linear-gradient(135deg, transparent 0 55%, rgba(245, 226, 176, 0.45) 55% 62%, transparent 62% 72%, rgba(245, 226, 176, 0.45) 72% 79%, transparent 79%);
+  border-bottom-right-radius: 16px;
+  opacity: 0.6;
+}
+.widget-grip:hover { opacity: 1; }

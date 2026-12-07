@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Card, Rank } from './cards'
 import { type GameState, gameReducer, initialState, legalActions } from './game'
+import { DEFAULT_RULES } from './rules'
 
 // Deal order: player, dealer up, player, dealer hole, then draws.
 function stacked(ranks: Rank[]): Card[] {
@@ -8,8 +9,8 @@ function stacked(ranks: Rank[]): Card[] {
   return [...ranks, ...filler].map((rank, i) => ({ rank, suit: '♠', id: `t-${i}` }))
 }
 
-function dealWith(ranks: Rank[], bet = 100): GameState {
-  let s = initialState()
+function dealWith(ranks: Rank[], bet = 100, rules = DEFAULT_RULES): GameState {
+  let s = initialState(rules)
   s = gameReducer(s, { type: 'ADD_CHIP', amount: bet })
   return gameReducer(s, { type: 'DEAL', newShoe: stacked(ranks) })
 }
@@ -80,5 +81,57 @@ describe('splits and insurance', () => {
     s = gameReducer(s, { type: 'INSURANCE', take: true })
     expect(s.phase).toBe('settled')
     expect(s.bankroll).toBe(1000) // lose 100, insurance wins 100
+  })
+})
+
+describe('free doubles and free splits', () => {
+  const free = { ...DEFAULT_RULES, freeDoubles: true, freeSplits: true }
+
+  it('a lost free double only costs the original bet', () => {
+    let s = dealWith(['6', '10', '4', '9', '2'], 100, free) // 10 vs 19, draws 2 -> 12
+    expect(legalActions(s)).toContain('double')
+    s = gameReducer(s, { type: 'PLAY', action: 'double' })
+    expect(s.bankroll).toBe(900) // nothing extra taken
+    s = finishDealer(s)
+    expect(s.hands[0].result).toBe('lose')
+    expect(s.bankroll).toBe(900)
+  })
+
+  it('a won free double pays on both bets', () => {
+    let s = dealWith(['6', '6', '5', '10', 'K'], 100, free) // 11 vs 16, draws K -> 21; dealer draws 2 -> 18
+    s = gameReducer(s, { type: 'PLAY', action: 'double' })
+    s = finishDealer(s)
+    expect(s.hands[0].result).toBe('win')
+    expect(s.bankroll).toBe(1200)
+  })
+
+  it('doubles a soft hand with real money', () => {
+    let s = dealWith(['A', '6', '8', '10', '2'], 100, free) // soft 19 is not a free double
+    s = gameReducer(s, { type: 'PLAY', action: 'double' })
+    expect(s.bankroll).toBe(800)
+  })
+
+  it('a free split hand costs nothing when it loses and pays when it wins', () => {
+    let s = dealWith(['8', '10', '8', '9', '10', '3'], 100, free) // 8,8 vs 19
+    s = gameReducer(s, { type: 'PLAY', action: 'split' })
+    expect(s.bankroll).toBe(900) // no money taken for the second hand
+    s = gameReducer(s, { type: 'PLAY', action: 'stand' }) // 18 loses to 19
+    s = finishDealer(gameReducer(s, { type: 'PLAY', action: 'stand' })) // 11 loses to 19
+    expect(s.hands.map((h) => h.result)).toEqual(['lose', 'lose'])
+    expect(s.bankroll).toBe(900) // lost only the original 100
+
+    let w = dealWith(['8', '6', '8', '10', '10', '10', '9'], 100, free) // 8,8 vs 16
+    w = gameReducer(w, { type: 'PLAY', action: 'split' })
+    w = gameReducer(w, { type: 'PLAY', action: 'stand' }) // 18
+    w = gameReducer(w, { type: 'PLAY', action: 'stand' }) // 18
+    w = finishDealer(w) // dealer 16 + 9 = 25, busts
+    expect(w.hands.map((h) => h.result)).toEqual(['win', 'win'])
+    expect(w.bankroll).toBe(1200)
+  })
+
+  it('10s are never split for free', () => {
+    const s = dealWith(['10', '6', 'K', '10'], 100, free)
+    s.bankroll = 0
+    expect(legalActions(s)).not.toContain('split')
   })
 })

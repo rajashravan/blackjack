@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { PlayingCard } from './components/PlayingCard'
 import { cardValue, createShoe, handTotal } from './engine/cards'
 import { gameReducer, initialState, legalActions, needsShuffle, STARTING_BANKROLL } from './engine/game'
@@ -14,7 +14,21 @@ const WIDGET_ACTIONS: { action: Action; label: string; key: string }[] = [
 
 const money = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
 
-export function Widget({ win = window, onClose }: { win?: Window; onClose?: () => void }) {
+/** The widget's design size; larger or smaller windows scale it uniformly. */
+const BASE_WIDTH = 340
+const BASE_HEIGHT = 460
+
+export function Widget({ win = window, onClose, onResize }: { win?: Window; onClose?: () => void; onResize?: (width: number) => void }) {
+  useEffect(() => {
+    const fit = () => {
+      const scale = Math.min(win.innerWidth / BASE_WIDTH, win.innerHeight / BASE_HEIGHT)
+      win.document.documentElement.style.zoom = String(Math.max(0.5, scale))
+    }
+    fit()
+    win.addEventListener('resize', fit)
+    return () => win.removeEventListener('resize', fit)
+  }, [win])
+
   const prefs = useMemo(loadPrefs, [])
   const [s, dispatch] = useReducer(gameReducer, undefined, () => loadGame() ?? initialState(prefs.rules, prefs.bankroll))
   useEffect(() => saveGame(s), [s])
@@ -133,8 +147,32 @@ export function Widget({ win = window, onClose }: { win?: Window; onClose?: () =
           ))
         )}
       </footer>
+      {onResize && <ResizeGrip win={win} onResize={onResize} />}
     </div>
   )
+}
+
+function ResizeGrip({ win, onResize }: { win: Window; onResize: (width: number) => void }) {
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const startX = e.screenX
+    const startY = e.screenY
+    const startWidth = win.outerWidth
+    const move = (ev: PointerEvent) => {
+      // Use whichever axis moved further, converted to width (the window keeps its aspect ratio).
+      const dx = ev.screenX - startX
+      const dy = ((ev.screenY - startY) * BASE_WIDTH) / BASE_HEIGHT
+      onResize(startWidth + (Math.abs(dx) > Math.abs(dy) ? dx : dy))
+    }
+    const up = () => {
+      win.removeEventListener('pointermove', move)
+      win.removeEventListener('pointerup', up)
+    }
+    win.addEventListener('pointermove', move)
+    win.addEventListener('pointerup', up)
+  }
+  return <div className="widget-grip" onPointerDown={onPointerDown} title="Drag to resize" />
 }
 
 function WidgetHand({ label, total, children }: { label: string; total?: number; children: ReactNode }) {

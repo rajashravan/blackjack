@@ -214,9 +214,23 @@ export function SettingsModal({
         <Setting label="Late surrender" hint="Give up half your bet instead of playing a bad hand.">
           <Toggle on={rules.surrender} onChange={(v) => set('surrender', v)} />
         </Setting>
+        <Setting label="Free doubles" hint="The house funds doubles on a two-card hard 9, 10 or 11. Lose, and you only lose your original bet.">
+          <Toggle on={rules.freeDoubles} onChange={(v) => set('freeDoubles', v)} />
+        </Setting>
+        <Setting label="Free splits" hint="The house funds splits of any pair except 10s. The new hand can win but never costs you.">
+          <Toggle on={rules.freeSplits} onChange={(v) => set('freeSplits', v)} />
+        </Setting>
       </div>
       <div className="edge-readout">
-        House edge with perfect play: <b>{pct(-houseEdge, 2)}</b>
+        {houseEdge < 0 ? (
+          <>
+            House edge with perfect play: <b>{pct(-houseEdge, 2)}</b>
+          </>
+        ) : (
+          <>
+            Player edge with perfect play: <b className="pos">+{pct(houseEdge, 2)}</b>. These rules favor you.
+          </>
+        )}
       </div>
       <div className="modal-actions">
         <button className="btn btn-ghost" onClick={onResetBankroll}>

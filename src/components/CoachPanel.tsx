@@ -333,8 +333,17 @@ function BetweenHands({ decisions, stats, houseEdge, onOpenStats }: { decisions:
       <section className="coach-card">
         <h3>This table</h3>
         <p>
-          With perfect play, the house keeps about <b>{pct(-houseEdge, 2)}</b> of everything you bet. That's around{' '}
-          <b>${(-houseEdge * 100).toFixed(2)}</b> per $100. Every mistake adds to it.
+          {houseEdge < 0 ? (
+            <>
+              With perfect play, the house keeps about <b>{pct(-houseEdge, 2)}</b> of everything you bet. That's around{' '}
+              <b>${(-houseEdge * 100).toFixed(2)}</b> per $100. Every mistake adds to it.
+            </>
+          ) : (
+            <>
+              These rules give <b>you</b> the edge: perfect play wins about <b>${(houseEdge * 100).toFixed(2)}</b> per $100 bet. No real casino
+              offers free doubles or splits without a catch, like the dealer pushing on 22.
+            </>
+          )}
         </p>
         {stats.decisions > 0 && (
           <div className="stat-pair">

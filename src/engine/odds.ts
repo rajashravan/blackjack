@@ -156,20 +156,27 @@ class Calc {
     return out
   }
 
-  double(hard: number, ace: boolean): Outcome {
+  /** Double down. On a free double the house funds the second bet, so a loss costs only the original bet. */
+  double(hard: number, ace: boolean, free = false): Outcome {
     let out = ZERO
     for (let v = 1; v <= 10; v++) {
       if (this.p[v] === 0) continue
       out = addScaled(out, this.stand(hard + v, ace || v === 1), this.p[v])
     }
-    return { ...out, ev: 2 * out.ev, bust: out.bust }
+    return { ...out, ev: free ? 2 * out.win - out.lose : 2 * out.ev }
+  }
+
+  isFreeDouble(hard: number, ace: boolean): boolean {
+    const { total, soft } = totalOf(hard, ace)
+    return this.rules.freeDoubles && !soft && total >= 9 && total <= 11
   }
 
   /**
    * Split a pair of `pairValue`. Outcome probabilities are per hand; `ev` covers both hands.
    * Resplits are not modeled in the EV (a small undercount for 2s, 3s, 6s, 7s, 8s, 9s).
+   * On a free split the second hand is house money: its losses cost nothing, so its EV is `ev + lose`.
    */
-  split(pairValue: number): Outcome {
+  split(pairValue: number, free = false): Outcome {
     const ace = pairValue === 1
     let perHand = ZERO
     for (let v = 1; v <= 10; v++) {
@@ -181,13 +188,14 @@ class Calc {
         o = this.stand(hard, handAce) // split Aces get one card each
       } else {
         const options = [this.stand(hard, handAce), this.hit(hard, handAce)]
-        if (this.rules.doubleAfterSplit) options.push(this.double(hard, handAce))
+        if (this.isFreeDouble(hard, handAce)) options.push(this.double(hard, handAce, true))
+        else if (this.rules.doubleAfterSplit) options.push(this.double(hard, handAce))
         o = options.reduce((a, b) => (b.ev > a.ev ? b : a))
         if (totalOf(hard, handAce).total === 21) o = this.stand(hard, handAce)
       }
       perHand = addScaled(perHand, o, this.p[v])
     }
-    return { ...perHand, ev: 2 * perHand.ev }
+    return { ...perHand, ev: 2 * perHand.ev + (free ? perHand.lose : 0) }
   }
 }
 
@@ -213,6 +221,10 @@ export interface Analysis {
   total: number
   soft: boolean
   pairValue?: number
+  /** Doubling this hand is on the house. */
+  freeDouble: boolean
+  /** Splitting this hand is on the house. */
+  freeSplit: boolean
 }
 
 export function analyzeHand(input: HandInput): Analysis {
@@ -223,13 +235,15 @@ export function analyzeHand(input: HandInput): Analysis {
   const ace = values.includes(1)
   const { total, soft } = totalOf(hard, ace)
   const pairValue = values.length === 2 && values[0] === values[1] ? values[0] : undefined
+  const freeDouble = values.length === 2 && calc.isFreeDouble(hard, ace)
+  const freeSplit = rules.freeSplits && pairValue !== undefined && pairValue !== 10
 
   const outcomes: Partial<Record<Action, Outcome>> = {}
   for (const a of legal) {
     if (a === 'stand') outcomes.stand = calc.stand(hard, ace)
     if (a === 'hit') outcomes.hit = calc.hit(hard, ace)
-    if (a === 'double') outcomes.double = calc.double(hard, ace)
-    if (a === 'split' && pairValue !== undefined) outcomes.split = calc.split(pairValue)
+    if (a === 'double') outcomes.double = calc.double(hard, ace, freeDouble)
+    if (a === 'split' && pairValue !== undefined) outcomes.split = calc.split(pairValue, freeSplit)
     if (a === 'surrender') outcomes.surrender = { win: 0, push: 0, lose: 1, ev: -0.5, bust: 0 }
   }
 
@@ -248,6 +262,8 @@ export function analyzeHand(input: HandInput): Analysis {
     total,
     soft,
     pairValue,
+    freeDouble,
+    freeSplit,
   }
 }
 

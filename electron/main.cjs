@@ -4,6 +4,9 @@ const path = require('node:path')
 
 const DEV_URL = process.env.VITE_DEV_URL
 const WIDGET_SIZE = { width: 340, height: 460 }
+const WIDGET_MIN_WIDTH = 240
+const WIDGET_MAX_WIDTH = 720
+const widgetHeightFor = (width) => Math.round((width * WIDGET_SIZE.height) / WIDGET_SIZE.width)
 
 let mainWin = null
 let widgetWin = null
@@ -11,17 +14,25 @@ let quitting = false
 
 const boundsFile = () => path.join(app.getPath('userData'), 'widget-bounds.json')
 
-function loadWidgetPosition() {
+function loadWidgetBounds() {
+  let width = WIDGET_SIZE.width
   try {
-    const { x, y } = JSON.parse(fs.readFileSync(boundsFile(), 'utf8'))
+    const saved = JSON.parse(fs.readFileSync(boundsFile(), 'utf8'))
+    if (saved.width) width = Math.min(WIDGET_MAX_WIDTH, Math.max(WIDGET_MIN_WIDTH, saved.width))
+    const { x, y } = saved
     // Only reuse the saved spot if it's still on a connected display.
     const visible = screen.getAllDisplays().some(({ workArea: a }) => x >= a.x && y >= a.y && x < a.x + a.width - 40 && y < a.y + a.height - 40)
-    if (visible) return { x, y }
+    if (visible) return { x, y, width, height: widgetHeightFor(width) }
   } catch {
-    /* no saved position yet */
+    /* no saved bounds yet */
   }
   const a = screen.getPrimaryDisplay().workArea
-  return { x: a.x + a.width - WIDGET_SIZE.width - 24, y: a.y + 24 }
+  return { x: a.x + a.width - width - 24, y: a.y + 24, width, height: widgetHeightFor(width) }
+}
+
+function saveWidgetBounds() {
+  const { x, y, width } = widgetWin.getBounds()
+  fs.writeFileSync(boundsFile(), JSON.stringify({ x, y, width }))
 }
 
 function load(win, hash) {
@@ -56,8 +67,7 @@ function createMainWindow() {
 function openWidget() {
   if (widgetWin) return widgetWin.focus()
   widgetWin = new BrowserWindow({
-    ...WIDGET_SIZE,
-    ...loadWidgetPosition(),
+    ...loadWidgetBounds(),
     frame: false,
     transparent: true,
     resizable: false,
@@ -73,10 +83,7 @@ function openWidget() {
   // visibleOnFullScreen would turn the app into a Dock-less accessory app on macOS, so leave it off.
   widgetWin.setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true })
   widgetWin.once('ready-to-show', () => widgetWin.show())
-  widgetWin.on('moved', () => {
-    const [x, y] = widgetWin.getPosition()
-    fs.writeFileSync(boundsFile(), JSON.stringify({ x, y }))
-  })
+  widgetWin.on('moved', saveWidgetBounds)
   widgetWin.on('closed', () => {
     widgetWin = null
     if (quitting) return
@@ -93,6 +100,19 @@ function openWidget() {
 app.on('before-quit', () => (quitting = true))
 ipcMain.on('widget:open', openWidget)
 ipcMain.on('widget:close', () => widgetWin?.close())
+// Transparent windows can't be resized from their edges reliably, so the widget drives resizing from its own grip.
+ipcMain.on('widget:resize', (_e, requested) => {
+  if (!widgetWin || typeof requested !== 'number') return
+  const width = Math.round(Math.min(WIDGET_MAX_WIDTH, Math.max(WIDGET_MIN_WIDTH, requested)))
+  const height = widgetHeightFor(width)
+  const bounds = widgetWin.getBounds()
+  // Grow toward open space: keep the widget inside the display it's on.
+  const a = screen.getDisplayMatching(bounds).workArea
+  const x = Math.max(a.x, Math.min(bounds.x, a.x + a.width - width))
+  const y = Math.max(a.y, Math.min(bounds.y, a.y + a.height - height))
+  widgetWin.setBounds({ x, y, width, height })
+  saveWidgetBounds()
+})
 
 app.whenReady().then(() => {
   // Packaged builds get the icon from the bundle; `npm run dev` needs it set by hand.

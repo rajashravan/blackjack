@@ -91,3 +91,25 @@ describe('odds', () => {
     expect(ins.dealerBlackjack).toBeLessThan(1 / 3)
   })
 })
+
+describe('free bets', () => {
+  const free = { ...DEFAULT_RULES, freeDoubles: true, freeSplits: true }
+
+  it('a free double is worth 2×win − lose', () => {
+    const a = analyzeHand({ values: [6, 5], upcard: 10, visible: [6, 5, 10], legal: ['hit', 'stand', 'double'], rules: free })
+    const d = a.outcomes.double!
+    expect(a.freeDouble).toBe(true)
+    expect(d.ev).toBeCloseTo(2 * d.win - d.lose, 12)
+    expect(a.best).toBe('double')
+  })
+
+  it('a free split adds back the second hand\'s losses', () => {
+    const paid = analyzeHand({ values: [8, 8], upcard: 10, visible: [8, 8, 10], legal: ['hit', 'stand', 'split'], rules: { ...DEFAULT_RULES, freeSplits: false } })
+    const freeSplit = analyzeHand({ values: [8, 8], upcard: 10, visible: [8, 8, 10], legal: ['hit', 'stand', 'split'], rules: { ...DEFAULT_RULES, freeSplits: true } })
+    expect(freeSplit.outcomes.split!.ev).toBeCloseTo(paid.outcomes.split!.ev + paid.outcomes.split!.lose, 12)
+  })
+
+  it('free doubles and splits hand the player the edge', () => {
+    expect(playerEdge(free)).toBeGreaterThan(0.03)
+  })
+})

@@ -160,6 +160,11 @@ export function explain(a: Analysis, up: number, canSplit: boolean): string[] {
       break
   }
 
+  if (a.best === 'double' && a.freeDouble)
+    lines.push("This double is free: the house puts up the extra bet, so if the hand loses you only lose your original bet.")
+  if (a.best === 'split' && a.freeSplit)
+    lines.push("This split is free: the second hand is the house's money. If it wins you collect, if it loses it costs you nothing.")
+
   if (a.runnerUp) {
     const gap = o[a.best]!.ev - o[a.runnerUp]!.ev
     if (gap < 0.02)
@@ -172,6 +177,9 @@ export function explain(a: Analysis, up: number, canSplit: boolean): string[] {
 }
 
 function ruleOfThumb(a: Analysis, canSplit: boolean): string | undefined {
+  if (a.pairValue !== undefined && canSplit && a.freeSplit)
+    return 'Rule of thumb with free splits: split every pair you can. A free split is a free extra hand. The exception is 5s, which are often better doubled.'
+  if (a.freeDouble) return 'Rule of thumb with free doubles: always double hard 9, 10 and 11. The extra bet can win but never lose.'
   if (a.pairValue !== undefined && canSplit) return 'Rule of thumb: always split Aces and 8s; never split 10s or 5s.'
   if (a.best === 'surrender') return 'Rule of thumb: surrender hard 16 against 9, 10 or Ace, and hard 15 against 10.'
   if (a.soft) return 'Rule of thumb: never stand on soft 17 or less. Soft 18 stands against 2, 7 and 8 and hits against 9, 10 and Ace.'

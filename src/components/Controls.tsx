@@ -1,4 +1,4 @@
-import type { GameState } from '../engine/game'
+import { type GameState, isFreeDouble, isFreeSplit } from '../engine/game'
 import { type Action, ACTION_ORDER, type Analysis, type InsuranceAnalysis } from '../engine/odds'
 import { ACTION_LABEL, pct, per100 } from '../engine/strategy'
 import { Chip, CHIP_VALUES } from './PlayingCard'
@@ -76,6 +76,9 @@ export function Controls(p: Props) {
   }
 
   if (s.phase === 'playing') {
+    const hand = s.hands[s.active]
+    const freeDouble = !!hand && isFreeDouble(hand, s.rules)
+    const freeSplit = !!hand && isFreeSplit(hand, s.rules)
     return (
       <div className="controls">
         <div className="action-row">
@@ -84,7 +87,7 @@ export function Controls(p: Props) {
             return (
               <ActionButton
                 key={a}
-                label={ACTION_LABEL[a]}
+                label={(a === 'double' && freeDouble) || (a === 'split' && freeSplit) ? `Free ${ACTION_LABEL[a].toLowerCase()}` : ACTION_LABEL[a]}
                 hotkey={KEYS[a]}
                 onClick={() => p.onPlay(a)}
                 odds={p.showOdds && o ? (a === 'surrender' ? 'Get back half' : `Win ${pct(o.win)}`) : undefined}

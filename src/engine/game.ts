@@ -7,7 +7,10 @@ export type HandResult = 'win' | 'lose' | 'push' | 'blackjack' | 'surrender' | '
 
 export interface PlayerHand {
   cards: Card[]
+  /** The player's own money on this hand. */
   bet: number
+  /** House money on this hand from free doubles and free splits: wins pay on it, losses cost nothing. */
+  free?: number
   doubled: boolean
   done: boolean
   fromSplit: boolean
@@ -88,11 +91,27 @@ export function legalActions(s: GameState): Action[] {
   if (!h || h.done) return []
   const two = h.cards.length === 2
   const out: Action[] = ['hit', 'stand']
-  if (two && (!h.fromSplit || s.rules.doubleAfterSplit) && s.bankroll >= h.bet) out.push('double')
-  if (two && cardValue(h.cards[0]) === cardValue(h.cards[1]) && s.hands.length < s.rules.maxHands && s.bankroll >= h.bet)
+  const stake = handStake(h)
+  if (two && (isFreeDouble(h, s.rules) || ((!h.fromSplit || s.rules.doubleAfterSplit) && s.bankroll >= stake))) out.push('double')
+  if (two && cardValue(h.cards[0]) === cardValue(h.cards[1]) && s.hands.length < s.rules.maxHands && (isFreeSplit(h, s.rules) || s.bankroll >= stake))
     out.push('split')
   if (two && s.rules.surrender && s.hands.length === 1 && !h.fromSplit) out.push('surrender')
   return out
+}
+
+/** Total money riding on a hand, the player's and the house's. */
+export const handStake = (h: PlayerHand) => h.bet + (h.free ?? 0)
+
+/** Free double: a two-card hard 9, 10 or 11 when the free-doubles rule is on. */
+export function isFreeDouble(h: PlayerHand, rules: Rules): boolean {
+  if (!rules.freeDoubles || h.cards.length !== 2) return false
+  const t = handTotal(h.cards)
+  return !t.soft && t.total >= 9 && t.total <= 11
+}
+
+/** Free split: any pair except 10-value cards when the free-splits rule is on. */
+export function isFreeSplit(h: PlayerHand, rules: Rules): boolean {
+  return rules.freeSplits && h.cards.length === 2 && cardValue(h.cards[0]) === cardValue(h.cards[1]) && cardValue(h.cards[0]) !== 10
 }
 
 function clone(s: GameState): GameState {
@@ -147,7 +166,7 @@ function settle(s: GameState) {
       payout = 0
     } else if (d > 21 || p > d) {
       h.result = 'win'
-      payout = h.bet * 2
+      payout = h.bet + handStake(h)
     } else if (p === d) {
       h.result = 'push'
       payout = h.bet
@@ -241,22 +260,29 @@ export function gameReducer(state: GameState, a: GameAction): GameState {
         case 'stand':
           h.done = true
           break
-        case 'double':
-          s.bankroll -= h.bet
-          h.bet *= 2
+        case 'double': {
+          const stake = handStake(h)
+          if (isFreeDouble(h, s.rules)) h.free = (h.free ?? 0) + stake
+          else {
+            s.bankroll -= stake
+            h.bet += stake
+          }
           h.doubled = true
           h.cards.push(draw(s))
           h.done = true
           break
+        }
         case 'surrender':
           h.surrendered = true
           h.done = true
           break
         case 'split': {
-          s.bankroll -= h.bet
+          const stake = handStake(h)
+          const free = isFreeSplit(h, s.rules)
+          if (!free) s.bankroll -= stake
           const aces = cardValue(h.cards[0]) === 1
           const second = h.cards.pop()!
-          const newHand: PlayerHand = { ...h, cards: [second], fromSplit: true, splitAces: aces, done: false }
+          const newHand: PlayerHand = { ...h, cards: [second], fromSplit: true, splitAces: aces, done: false, bet: free ? 0 : stake, free: free ? stake : 0 }
           h.fromSplit = true
           h.splitAces = aces
           h.cards.push(draw(s))

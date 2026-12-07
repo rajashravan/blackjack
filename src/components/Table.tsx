@@ -86,7 +86,7 @@ export function Table({ s }: { s: GameState }) {
                   ))}
                 </div>
                 <div className="total-pill">{showTotalOf(h)}</div>
-                <BetStack amount={h.bet} doubled={h.doubled} />
+                <BetStack amount={h.bet} free={h.free} doubled={h.doubled} />
               </div>
             )
           })}
@@ -104,8 +104,8 @@ export function Table({ s }: { s: GameState }) {
   )
 }
 
-function BetStack({ amount, doubled }: { amount: number; doubled?: boolean }) {
-  const chips = chipStack(amount)
+function BetStack({ amount, free = 0, doubled }: { amount: number; free?: number; doubled?: boolean }) {
+  const chips = chipStack(amount + free)
   return (
     <div className="bet-stack">
       <div className="stack">
@@ -115,7 +115,8 @@ function BetStack({ amount, doubled }: { amount: number; doubled?: boolean }) {
       </div>
       <span className="bet-amount">
         {money(amount)}
-        {doubled && <em> ×2</em>}
+        {doubled && !free && <em> ×2</em>}
+        {free > 0 && <em className="free-chip"> + {money(free)} free</em>}
       </span>
     </div>
   )
