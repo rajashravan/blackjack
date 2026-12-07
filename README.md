@@ -11,4 +11,4 @@ exact win/push/lose odds and expected value of every move, explains the best pla
 Odds come from an exact EV calculation using the shoe's composition minus the cards on the table
 (`src/engine/odds.ts`). The strategy chart is computed from the same engine, so it updates with the table rules.
 
-Play it in the browser: https://rajashravan.github.io/blackjack/
+Play it in the browser: https://rajashravan.ca/blackjack/
