@@ -50,7 +50,7 @@ export function CoachPanel(p: Props) {
       </header>
 
       <div className="coach-body">
-        {p.feedback && (p.phase === 'playing' || p.phase === 'dealer' || p.phase === 'insurance') && <FeedbackCard f={p.feedback} detailed={p.quiz} />}
+        {p.feedback && p.phase !== 'betting' && <FeedbackCard f={p.feedback} detailed={p.quiz} />}
 
         {p.phase === 'playing' && p.analysis && p.upcard !== undefined && (
           <>

@@ -11,6 +11,14 @@ import { categoryOf, chartRowKey, handLabel } from './engine/strategy'
 import { loadGame, loadPrefs, savePrefs, saveGame } from './state/desktop'
 import { type Decision, emptyStats, gradeOf, loadJSON, recordDecision, recordHand, saveJSON, type Stats } from './state/stats'
 
+const ROUND_KEY = 'bj.round.v1'
+
+interface SavedRound {
+  round: number
+  decisions: Decision[]
+  feedback?: Feedback
+}
+
 const STATS_KEY = 'bj.stats.v1'
 
 export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
@@ -20,8 +28,12 @@ export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
   const [beginner, setBeginner] = useState(savedPrefs.beginner)
   const [quiz, setQuiz] = useState(savedPrefs.quiz)
   const [stats, setStats] = useState<Stats>(() => loadJSON(STATS_KEY, emptyStats()))
-  const [feedback, setFeedback] = useState<Feedback>()
-  const [roundDecisions, setRoundDecisions] = useState<Decision[]>([])
+  // The round's coaching survives reloads (e.g. coming back from the widget) as long as it's still the same round.
+  const savedRound = useMemo(() => loadJSON<SavedRound>(ROUND_KEY, { round: -1, decisions: [] }), [])
+  const sameRound = savedRound.round === s.round
+  const [feedback, setFeedback] = useState<Feedback | undefined>(sameRound ? savedRound.feedback : undefined)
+  const [roundDecisions, setRoundDecisions] = useState<Decision[]>(sameRound ? savedRound.decisions : [])
+  useEffect(() => saveJSON(ROUND_KEY, { round: s.round, decisions: roundDecisions, feedback }), [s.round, roundDecisions, feedback])
   const [peek, setPeek] = useState(false)
   const [modal, setModal] = useState<'chart' | 'stats' | 'settings'>()
 
