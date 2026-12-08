@@ -228,6 +228,9 @@ export function SettingsModal({
         <Setting label="Free splits" hint="The house funds splits of any pair except 10s. The new hand can win but never costs you.">
           <Toggle on={rules.freeSplits} onChange={(v) => set('freeSplits', v)} />
         </Setting>
+        <Setting label="Dealer 22 pushes" hint="If the dealer busts with exactly 22, every hand still in play pushes. Blackjacks still pay. This is the catch that pays for free doubles and splits.">
+          <Toggle on={rules.push22} onChange={(v) => set('push22', v)} />
+        </Setting>
       </div>
       <div className="edge-readout">
         {houseEdge < 0 ? (

@@ -68,7 +68,7 @@ export function CoachPanel(p: Props) {
           <section className="coach-card">
             <h3>Dealer plays out</h3>
             <p className="muted">
-              The dealer has no choices: they must hit until they reach 17 or more{p.feedback?.analysis ? `, and with ${upcardPhrase(p.upcard)} showing they bust ${pct(p.feedback.analysis.dealer[5])} of the time` : ''}.
+              The dealer has no choices: they must hit until they reach 17 or more{p.feedback?.analysis ? `, and with ${upcardPhrase(p.upcard)} showing they bust ${pct(p.feedback.analysis.dealerBustPays)} of the time` : ''}.
             </p>
           </section>
         )}
@@ -152,16 +152,19 @@ export function OddsTable({ a, actions, chosen }: { a: Analysis; actions?: Actio
 }
 
 function DealerOutcomes({ a, up }: { a: Analysis; up: number }) {
-  const labels = ['17', '18', '19', '20', '21', 'Bust']
-  const max = Math.max(...a.dealer)
+  const push22 = a.dealerBustPays < a.dealer[5] - 1e-12
+  // With push 22, split the dealer's busts into "22" (everyone pushes) and "23+" (you win).
+  const bars = push22 ? [...a.dealer.slice(0, 5), a.dealer[6], a.dealerBustPays] : a.dealer.slice(0, 6)
+  const labels = push22 ? ['17', '18', '19', '20', '21', '22 push', 'Bust'] : ['17', '18', '19', '20', '21', 'Bust']
+  const max = Math.max(...bars)
   return (
     <section className="coach-card">
       <h3>
         Dealer showing {valueLabel(up)} finishes on…
       </h3>
       <div className="dealer-bars">
-        {a.dealer.map((v, i) => (
-          <div key={i} className={`dbar ${i === 5 ? 'bust' : ''}`}>
+        {bars.map((v, i) => (
+          <div key={i} className={`dbar ${i === bars.length - 1 ? 'bust' : push22 && i === 5 ? 'push22' : ''}`}>
             <span className="dbar-pct">{pct(v)}</span>
             <span className="dbar-fill" style={{ height: `${(v / max) * 100}%` }} />
             <span className="dbar-label">{labels[i]}</span>
@@ -172,6 +175,7 @@ function DealerOutcomes({ a, up }: { a: Analysis; up: number }) {
         {a.dealer[5] > 0.35
           ? `${upcardPhrase(up)[0].toUpperCase()}${upcardPhrase(up).slice(1)} is a weak card for the dealer: they bust ${pct(a.dealer[5])} of the time.`
           : `${upcardPhrase(up)[0].toUpperCase()}${upcardPhrase(up).slice(1)} is a strong card for the dealer: they bust only ${pct(a.dealer[5])} of the time.`}
+        {push22 && ` But ${pct(a.dealer[6])} of the time they land on exactly 22, and then your hand pushes instead of winning.`}
       </p>
     </section>
   )

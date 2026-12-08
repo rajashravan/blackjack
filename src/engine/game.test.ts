@@ -153,3 +153,26 @@ describe('martingale', () => {
     expect(martingaleAdvice(10, 7, 1000).betsCovered).toBe(0) // $1,280 > bankroll
   })
 })
+
+describe('dealer 22 pushes', () => {
+  const push22 = { ...DEFAULT_RULES, push22: true }
+
+  it('turns a dealer 22 into a push for hands still in play', () => {
+    let s = dealWith(['10', '6', '8', '10', '6'], 100, push22) // 18 vs 16, dealer draws 6 -> 22
+    s = finishDealer(gameReducer(s, { type: 'PLAY', action: 'stand' }))
+    expect(s.hands[0].result).toBe('push')
+    expect(s.bankroll).toBe(1000)
+  })
+
+  it('still pays when the dealer busts past 22', () => {
+    let s = dealWith(['10', '6', '8', '10', '7'], 100, push22) // dealer 16 + 7 = 23
+    s = finishDealer(gameReducer(s, { type: 'PLAY', action: 'stand' }))
+    expect(s.hands[0].result).toBe('win')
+  })
+
+  it('still pays a blackjack', () => {
+    const s = dealWith(['A', '6', 'K', '10'], 100, push22)
+    expect(s.hands[0].result).toBe('blackjack')
+    expect(s.bankroll).toBe(1150)
+  })
+})

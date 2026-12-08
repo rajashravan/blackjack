@@ -31,7 +31,7 @@ export function Table({ s }: { s: GameState }) {
         </text>
         <text className="arc-text-sub">
           <textPath href="#arc-inner" startOffset="50%" textAnchor="middle">
-            DEALER {s.rules.hitSoft17 ? 'HITS' : 'STANDS ON'} SOFT 17 · INSURANCE PAYS 2 TO 1
+            DEALER {s.rules.hitSoft17 ? 'HITS' : 'STANDS ON'} SOFT 17 · {s.rules.push22 ? 'DEALER 22 PUSHES' : 'INSURANCE PAYS 2 TO 1'}
           </textPath>
         </text>
       </svg>

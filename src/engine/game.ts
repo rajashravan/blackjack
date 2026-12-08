@@ -167,6 +167,9 @@ function settle(s: GameState) {
     } else if (dealerBJ) {
       h.result = 'lose'
       payout = 0
+    } else if (d === 22 && s.rules.push22) {
+      h.result = 'push'
+      payout = h.bet
     } else if (d > 21 || p > d) {
       h.result = 'win'
       payout = h.bet + handStake(h)

@@ -76,7 +76,7 @@ describe('odds', () => {
     const d = dealerDistribution(6, compositionProbs(6, []), false)
     expect(d[5]).toBeGreaterThan(0.41)
     expect(d[5]).toBeLessThan(0.43)
-    expect(d.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9)
+    expect(d.slice(0, 6).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9) // index 6 (exactly 22) is part of bust
   })
 
   it('outcome probabilities sum to 1', () => {
@@ -111,5 +111,20 @@ describe('free bets', () => {
 
   it('free doubles and splits hand the player the edge', () => {
     expect(playerEdge(free)).toBeGreaterThan(0.03)
+  })
+})
+
+describe('dealer 22 pushes', () => {
+  it('tracks 22 as part of the dealer\'s busts', () => {
+    const d = dealerDistribution(6, compositionProbs(6, []), false)
+    expect(d[6]).toBeGreaterThan(0.08)
+    expect(d[6]).toBeLessThan(d[5])
+  })
+
+  it('makes free doubles and splits a house game again', () => {
+    const freeBet = { ...DEFAULT_RULES, freeDoubles: true, freeSplits: true, push22: true }
+    expect(playerEdge(freeBet)).toBeLessThan(0)
+    expect(playerEdge(freeBet)).toBeGreaterThan(-0.03)
+    expect(playerEdge({ ...DEFAULT_RULES, push22: true })).toBeLessThan(-0.05) // push 22 alone is brutal
   })
 })

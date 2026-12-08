@@ -25,7 +25,7 @@ export interface Outcome {
   bust: number
 }
 
-/** Dealer final totals: index 0..4 = 17..21, index 5 = bust. */
+/** Dealer final totals: index 0..4 = 17..21, index 5 = bust (any), index 6 = busted on exactly 22 (part of index 5). */
 export type DealerDist = number[]
 
 export function compositionProbs(decks: number, removed: number[]): Probs {
@@ -52,16 +52,16 @@ export function dealerDistribution(up: number, p: Probs, hitSoft17: boolean, pee
     const { total, soft } = totalOf(hard, ace)
     let dist: DealerDist
     if (total > 21) {
-      dist = [0, 0, 0, 0, 0, 1]
+      dist = [0, 0, 0, 0, 0, 1, total === 22 ? 1 : 0]
     } else if (total > 17 || (total === 17 && !(soft && hitSoft17))) {
-      dist = [0, 0, 0, 0, 0, 0]
+      dist = [0, 0, 0, 0, 0, 0, 0]
       dist[total - 17] = 1
     } else {
-      dist = [0, 0, 0, 0, 0, 0]
+      dist = [0, 0, 0, 0, 0, 0, 0]
       for (let v = 1; v <= 10; v++) {
         if (p[v] === 0) continue
         const sub = from(hard + v, ace || v === 1)
-        for (let i = 0; i < 6; i++) dist[i] += p[v] * sub[i]
+        for (let i = 0; i < 7; i++) dist[i] += p[v] * sub[i]
       }
     }
     memo.set(key, dist)
@@ -73,19 +73,19 @@ export function dealerDistribution(up: number, p: Probs, hitSoft17: boolean, pee
   if (peeked && up === 1) q[10] = 0
   if (peeked && up === 10) q[1] = 0
   const qs = q.reduce((a, b) => a + b, 0)
-  const result: DealerDist = [0, 0, 0, 0, 0, 0]
+  const result: DealerDist = [0, 0, 0, 0, 0, 0, 0]
   for (let v = 1; v <= 10; v++) {
     if (q[v] === 0) continue
     const sub = from(up + v, up === 1 || v === 1)
-    for (let i = 0; i < 6; i++) result[i] += (q[v] / qs) * sub[i]
+    for (let i = 0; i < 7; i++) result[i] += (q[v] / qs) * sub[i]
   }
   return result
 }
 
-function standOutcome(total: number, d: DealerDist): Outcome {
+function standOutcome(total: number, d: DealerDist, push22: boolean): Outcome {
   if (total > 21) return { win: 0, push: 0, lose: 1, ev: -1, bust: 1 }
-  let win = d[5]
-  let push = 0
+  let win = push22 ? d[5] - d[6] : d[5]
+  let push = push22 ? d[6] : 0
   for (let i = 0; i < 5; i++) {
     const dt = 17 + i
     if (dt < total) win += d[i]
@@ -122,7 +122,7 @@ class Calc {
   }
 
   stand(hard: number, ace: boolean): Outcome {
-    return standOutcome(totalOf(hard, ace).total, this.dealer)
+    return standOutcome(totalOf(hard, ace).total, this.dealer, this.rules.push22)
   }
 
   /** Best of stand/hit from this point (no doubling once you've hit). */
@@ -221,6 +221,8 @@ export interface Analysis {
   total: number
   soft: boolean
   pairValue?: number
+  /** Chance the dealer busts in a way that pays you (with push 22, a dealer 22 pushes instead). */
+  dealerBustPays: number
   /** Doubling this hand is on the house. */
   freeDouble: boolean
   /** Splitting this hand is on the house. */
@@ -264,6 +266,7 @@ export function analyzeHand(input: HandInput): Analysis {
     pairValue,
     freeDouble,
     freeSplit,
+    dealerBustPays: rules.push22 ? calc.dealer[5] - calc.dealer[6] : calc.dealer[5],
   }
 }
 

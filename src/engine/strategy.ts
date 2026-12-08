@@ -112,7 +112,7 @@ export function per100(ev: number): string {
 export function explain(a: Analysis, up: number, canSplit: boolean): string[] {
   const lines: string[] = []
   const upP = upcardPhrase(up)
-  const dBust = a.dealer[5]
+  const dBust = a.dealerBustPays
   const dealerMakes = 1 - dBust
   const p10 = a.nextCard[10]
   const o = a.outcomes

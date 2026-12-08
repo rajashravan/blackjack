@@ -11,6 +11,8 @@ export interface Rules {
   freeDoubles: boolean
   /** Free Bet style: the house funds splits of any pair except 10-value cards. */
   freeSplits: boolean
+  /** Free Bet style: when the dealer finishes on exactly 22, every hand still in play pushes (blackjacks still pay). */
+  push22: boolean
   maxHands: number
   /** Fraction of the shoe dealt before reshuffling. */
   penetration: number
@@ -24,6 +26,7 @@ export const DEFAULT_RULES: Rules = {
   blackjackPays: 1.5,
   freeDoubles: false,
   freeSplits: false,
+  push22: false,
   maxHands: 4,
   penetration: 0.75,
 }
@@ -37,5 +40,6 @@ export function rulesSummary(r: Rules): string {
     r.blackjackPays === 1.5 ? 'Blackjack pays 3:2' : 'Blackjack pays 6:5',
     ...(r.freeDoubles ? ['Free doubles on 9–11'] : []),
     ...(r.freeSplits ? ['Free splits'] : []),
+    ...(r.push22 ? ['Dealer 22 pushes'] : []),
   ].join(' · ')
 }

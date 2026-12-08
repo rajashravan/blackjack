@@ -604,3 +604,6 @@ html.in-pip .widget-bar { -webkit-app-region: no-drag; }
 }
 .widget-mg.is-set { color: var(--win); border-color: rgba(95, 211, 154, 0.5); }
 .widget-mg:disabled { color: var(--lose); cursor: default; }
+.dealer-bars:has(.push22) { grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dbar.push22 .dbar-fill { background: linear-gradient(180deg, var(--push), rgba(168, 179, 173, 0.4)); }
+.dbar.push22 .dbar-label { white-space: nowrap; font-size: 10px; }
