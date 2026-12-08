@@ -19,7 +19,8 @@ interface Props {
   onInsurance: (take: boolean) => void
   onResetBankroll: () => void
   martingale?: MartingaleAdvice
-  onSetBet: (amount: number) => void
+  /** Place exactly this bet and deal right away. */
+  onBetAndDeal: (amount: number) => void
   onResetStreak: () => void
 }
 
@@ -43,7 +44,7 @@ export function Controls(p: Props) {
       <div className="controls">
         {p.martingale && (
           <div className="mg-row">
-            <MartingaleHint m={p.martingale} currentBet={s.phase === 'betting' ? s.bet : 0} onSetBet={p.onSetBet} onResetStreak={p.onResetStreak} />
+            <MartingaleHint m={p.martingale} onBetAndDeal={p.onBetAndDeal} onResetStreak={p.onResetStreak} />
           </div>
         )}
         <div className="chip-rack">
@@ -141,7 +142,7 @@ function ActionButton(props: { label: string; hotkey: string; onClick: () => voi
 const fmt = (n: number) => `$${n.toLocaleString()}`
 
 /** Its own row above the chips, present for the whole betting phase, so clicking chips never moves anything. */
-function MartingaleHint({ m, currentBet, onSetBet, onResetStreak }: { m: MartingaleAdvice; currentBet: number; onSetBet: (n: number) => void; onResetStreak: () => void }) {
+function MartingaleHint({ m, onBetAndDeal, onResetStreak }: { m: MartingaleAdvice; onBetAndDeal: (n: number) => void; onResetStreak: () => void }) {
   const streakText = m.streak === 0 ? 'Fresh start' : `${m.streak} loss${m.streak === 1 ? '' : 'es'} in a row`
   if (m.betsCovered === 0)
     return (
@@ -154,7 +155,6 @@ function MartingaleHint({ m, currentBet, onSetBet, onResetStreak }: { m: Marting
         </button>
       </div>
     )
-  const following = currentBet === m.bet
   return (
     <div className="martingale-hint">
       <span className="mg-label">Martingale</span>
@@ -164,13 +164,9 @@ function MartingaleHint({ m, currentBet, onSetBet, onResetStreak }: { m: Marting
           {' '}· {streakText} · your bankroll covers {m.betsCovered === 1 ? 'just this bet' : `${m.betsCovered} bets in a row (${fmt(m.bet)} → ${fmt(m.biggestBet)})`}
         </span>
       </span>
-      {following ? (
-        <span className="mg-ok">✓ Set</span>
-      ) : (
-        <button className="btn btn-gold mg-use" onClick={() => onSetBet(m.bet)}>
-          Bet {fmt(m.bet)}
-        </button>
-      )}
+      <button className="btn btn-gold mg-use" onClick={() => onBetAndDeal(m.bet)}>
+        Deal {fmt(m.bet)}
+      </button>
     </div>
   )
 }

@@ -594,7 +594,6 @@ html.in-pip .widget-bar { -webkit-app-region: no-drag; }
 .martingale-hint b { color: var(--gold-2); }
 .mg-label { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
 .mg-use { height: 32px; padding: 0 14px; font-size: 13px; border-radius: 9px; }
-.mg-ok { color: var(--win); font-weight: 600; padding: 0 10px; }
 .martingale-hint.broke-hint { white-space: normal; width: min(620px, 90%); border-color: rgba(239, 125, 109, 0.5); }
 .broke-hint .btn { height: 32px; flex: none; }
 .widget-result { height: auto; min-height: 26px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -602,7 +601,6 @@ html.in-pip .widget-bar { -webkit-app-region: no-drag; }
   -webkit-app-region: no-drag; border: 1px solid var(--line-strong); background: rgba(0, 0, 0, 0.35);
   color: var(--gold-2); font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
 }
-.widget-mg.is-set { color: var(--win); border-color: rgba(95, 211, 154, 0.5); }
 .widget-mg:disabled { color: var(--lose); cursor: default; }
 .dealer-bars:has(.push22) { grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .dbar.push22 .dbar-fill { background: linear-gradient(180deg, var(--push), rgba(168, 179, 173, 0.4)); }

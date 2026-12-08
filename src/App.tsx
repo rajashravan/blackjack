@@ -214,9 +214,10 @@ export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
             showOdds={beginner && (!quiz || peek)}
             onChip={(amount) => dispatch({ type: 'ADD_CHIP', amount })}
             martingale={martingaleTip}
-            onSetBet={(amount) => {
+            onBetAndDeal={(amount) => {
               dispatch({ type: 'CLEAR_BET' })
               dispatch({ type: 'ADD_CHIP', amount })
+              deal()
             }}
             onResetStreak={() => dispatch({ type: 'RESET_STREAK' })}
             onClear={() => dispatch({ type: 'CLEAR_BET' })}

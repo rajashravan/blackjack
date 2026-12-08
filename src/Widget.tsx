@@ -60,10 +60,10 @@ export function Widget({ win = window, onClose, onResize }: { win?: Window; onCl
   const mg = prefs.martingale ? martingaleAdvice(prefs.martingaleBase, s.lossStreak ?? 0, s.bankroll) : undefined
   const affordable = Math.min(bet, s.bankroll)
 
-  const deal = useCallback(() => {
-    if (!between || affordable < 5) return
+  const deal = useCallback((amount = affordable) => {
+    if (!between || amount < 5 || amount > s.bankroll) return
     dispatch({ type: 'CLEAR_BET' })
-    dispatch({ type: 'ADD_CHIP', amount: affordable })
+    dispatch({ type: 'ADD_CHIP', amount })
     dispatch({ type: 'DEAL', newShoe: needsShuffle(s) ? createShoe(s.rules.decks, s.shoeNo + 1) : undefined })
   }, [between, affordable, s])
 
@@ -124,8 +124,15 @@ export function Widget({ win = window, onClose, onResize }: { win?: Window; onCl
             <span className="muted">Dealer's turn…</span>
           ) : null}
           {mg && between && (
-            <button className={`widget-mg ${affordable === mg.bet ? 'is-set' : ''}`} onClick={() => setBet(mg.bet)} disabled={mg.betsCovered === 0}>
-              {mg.betsCovered === 0 ? `Martingale: ${money(mg.bet)}, can't cover it` : `${affordable === mg.bet ? '✓ ' : ''}Martingale: bet ${money(mg.bet)}`}
+            <button
+              className="widget-mg"
+              onClick={() => {
+                setBet(mg.bet)
+                deal(mg.bet)
+              }}
+              disabled={mg.betsCovered === 0}
+            >
+              {mg.betsCovered === 0 ? `Martingale: ${money(mg.bet)}, can't cover it` : `Martingale: deal ${money(mg.bet)}`}
             </button>
           )}
         </div>
@@ -161,7 +168,7 @@ export function Widget({ win = window, onClose, onResize }: { win?: Window; onCl
                 <span>{money(affordable)}</span>
                 <button onClick={() => stepBet(1)} aria-label="Raise bet">+</button>
               </div>
-              <button className="btn btn-gold widget-deal" onClick={deal}>
+              <button className="btn btn-gold widget-deal" onClick={() => deal()}>
                 Deal
               </button>
             </>
