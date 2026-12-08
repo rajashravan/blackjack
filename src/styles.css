@@ -607,3 +607,21 @@ html.in-pip .widget-bar { -webkit-app-region: no-drag; }
 .dealer-bars:has(.push22) { grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .dbar.push22 .dbar-fill { background: linear-gradient(180deg, var(--push), rgba(168, 179, 173, 0.4)); }
 .dbar.push22 .dbar-label { white-space: nowrap; font-size: 10px; }
+
+/* widget: all five moves, split hands */
+.widget-controls { height: 138px; }
+.widget-action-rows { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.widget-action-row { display: flex; gap: 8px; }
+.widget-action { position: relative; }
+.widget-action.small { height: 36px; font-size: 13px; }
+.widget-action.small kbd { margin-left: 5px; }
+.free-tag {
+  position: absolute; top: -7px; left: 50%; transform: translateX(-50%);
+  font-size: 8.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+  padding: 1px 6px; border-radius: 999px; background: var(--win); color: #06281a;
+}
+.widget-hands { display: flex; justify-content: center; gap: 10px; }
+.widget-hands.many { zoom: 0.78; }
+.widget-hand.is-active .widget-cards { filter: drop-shadow(0 0 12px rgba(245, 226, 176, 0.5)); }
+.widget-hand.is-active .widget-hand-head span { color: var(--gold-2); }
+.widget-hand-result { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0; padding: 1px 6px; border-radius: 999px; }

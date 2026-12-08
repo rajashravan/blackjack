@@ -186,8 +186,7 @@ export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
             <button
               className="icon-btn"
               onClick={onOpenWidget}
-              disabled={s.hands.length > 1}
-              title={s.hands.length > 1 ? 'Finish your split hands to switch to the widget' : 'Float as a small widget'}
+              title="Float as a small widget"
             >
               ⧉
             </button>

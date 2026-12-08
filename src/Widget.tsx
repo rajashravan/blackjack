@@ -1,16 +1,24 @@
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import { PlayingCard } from './components/PlayingCard'
 import { cardValue, createShoe, handTotal } from './engine/cards'
-import { gameReducer, initialState, legalActions, martingaleAdvice, needsShuffle, STARTING_BANKROLL } from './engine/game'
+import { gameReducer, type HandResult, initialState, isFreeDouble, isFreeSplit, legalActions, martingaleAdvice, needsShuffle, STARTING_BANKROLL } from './engine/game'
 import type { Action } from './engine/odds'
 import { loadGame, loadPrefs, savePrefs, saveGame } from './state/desktop'
 
 const BETS = [5, 10, 25, 50, 100, 250, 500]
-const WIDGET_ACTIONS: { action: Action; label: string; key: string }[] = [
-  { action: 'hit', label: 'Hit', key: 'H' },
-  { action: 'stand', label: 'Stand', key: 'S' },
-  { action: 'surrender', label: 'Surrender', key: 'R' },
+// Two fixed rows; buttons stay put and grey out when not allowed, so nothing shifts under the cursor.
+const WIDGET_ROWS: { action: Action; label: string; key: string }[][] = [
+  [
+    { action: 'hit', label: 'Hit', key: 'H' },
+    { action: 'stand', label: 'Stand', key: 'S' },
+  ],
+  [
+    { action: 'double', label: 'Double', key: 'D' },
+    { action: 'split', label: 'Split', key: 'P' },
+    { action: 'surrender', label: 'Surrender', key: 'R' },
+  ],
 ]
+const WIDGET_ACTIONS = WIDGET_ROWS.flat()
 
 const money = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
 
@@ -77,6 +85,9 @@ export function Widget({ win = window, onClose, onResize }: { win?: Window; onCl
   }, [win, between, deal, play, s.phase])
 
   const hand = s.hands[s.active] ?? s.hands[s.hands.length - 1]
+  const freeDouble = !!hand && s.phase === 'playing' && isFreeDouble(hand, s.rules)
+  const freeSplit = !!hand && s.phase === 'playing' && isFreeSplit(hand, s.rules)
+  const initialDeal = s.hands.length === 1 && s.hands[0].cards.length <= 2
   const dealerTotal = s.holeRevealed ? handTotal(s.dealer).total : s.dealer[0] ? cardValue(s.dealer[0]) === 1 ? 11 : cardValue(s.dealer[0]) : undefined
   const net = s.roundNet
   const stepBet = (dir: 1 | -1) => {
@@ -106,7 +117,7 @@ export function Widget({ win = window, onClose, onResize }: { win?: Window; onCl
         <div className="widget-result">
           {s.phase === 'settled' && net !== undefined ? (
             <span className={net > 0 ? 'pos' : net < 0 ? 'neg' : ''}>
-              {hand?.result === 'blackjack' ? 'Blackjack! ' : hand?.result === 'bust' ? 'Bust ' : hand?.result === 'surrender' ? 'Surrendered ' : ''}
+              {s.hands.length === 1 && (hand?.result === 'blackjack' ? 'Blackjack! ' : hand?.result === 'bust' ? 'Bust ' : hand?.result === 'surrender' ? 'Surrendered ' : '')}
               {net > 0 ? `+${money(net)}` : net < 0 ? `−${money(-net)}` : 'Push'}
             </span>
           ) : s.phase === 'dealer' ? (
@@ -119,11 +130,22 @@ export function Widget({ win = window, onClose, onResize }: { win?: Window; onCl
           )}
         </div>
 
-        <WidgetHand label="You" total={hand ? handTotal(hand.cards).total : undefined}>
-          {hand?.cards.map((c, i) => (
-            <PlayingCard key={c.id} card={c} small delay={hand.cards.length <= 2 && i < 2 ? i * 2 * 140 : 0} from={{ x: 120, y: -200 }} />
+        <div className={`widget-hands ${s.hands.length > 2 ? 'many' : ''}`}>
+          {s.hands.length === 0 && <WidgetHand label="You" />}
+          {s.hands.map((h, hi) => (
+            <WidgetHand
+              key={hi}
+              label={s.hands.length === 1 ? 'You' : `Hand ${hi + 1}`}
+              total={handTotal(h.cards).total}
+              active={s.phase === 'playing' && s.hands.length > 1 && hi === s.active}
+              result={s.hands.length > 1 ? h.result : undefined}
+            >
+              {h.cards.map((c, i) => (
+                <PlayingCard key={c.id} card={c} small delay={initialDeal && i < 2 ? i * 2 * 140 : 0} from={{ x: 120, y: -200 }} />
+              ))}
+            </WidgetHand>
           ))}
-        </WidgetHand>
+        </div>
       </div>
 
       <footer className="widget-controls">
@@ -145,12 +167,22 @@ export function Widget({ win = window, onClose, onResize }: { win?: Window; onCl
             </>
           )
         ) : (
-          WIDGET_ACTIONS.map(({ action, label, key }) => (
-            <button key={action} className="widget-action" onClick={() => play(action)} disabled={!legal.includes(action)}>
-              {label}
-              <kbd>{key}</kbd>
-            </button>
-          ))
+          <div className="widget-action-rows">
+            {WIDGET_ROWS.map((row, ri) => (
+              <div key={ri} className="widget-action-row">
+                {row.map(({ action, label, key }) => {
+                  const free = (action === 'double' && freeDouble) || (action === 'split' && freeSplit)
+                  return (
+                    <button key={action} className={`widget-action ${ri === 1 ? 'small' : ''}`} onClick={() => play(action)} disabled={!legal.includes(action)}>
+                      {free && <span className="free-tag">Free</span>}
+                      {label}
+                      <kbd>{key}</kbd>
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
+          </div>
         )}
       </footer>
       {onResize && <ResizeGrip win={win} onResize={onResize} />}
@@ -181,12 +213,15 @@ function ResizeGrip({ win, onResize }: { win: Window; onResize: (width: number) 
   return <div className="widget-grip" onPointerDown={onPointerDown} title="Drag to resize" />
 }
 
-function WidgetHand({ label, total, children }: { label: string; total?: number; children: ReactNode }) {
+const RESULT_LABEL: Record<HandResult, string> = { win: 'Win', lose: 'Lose', push: 'Push', blackjack: 'BJ', surrender: 'Surr.', bust: 'Bust' }
+
+function WidgetHand({ label, total, active, result, children }: { label: string; total?: number; active?: boolean; result?: HandResult; children?: ReactNode }) {
   return (
-    <div className="widget-hand">
+    <div className={`widget-hand ${active ? 'is-active' : ''}`}>
       <div className="widget-hand-head">
         <span>{label}</span>
         {total !== undefined && <b>{total}</b>}
+        {result && <i className={`widget-hand-result result-${result}`}>{RESULT_LABEL[result]}</i>}
       </div>
       <div className="cards widget-cards">{children}</div>
     </div>
