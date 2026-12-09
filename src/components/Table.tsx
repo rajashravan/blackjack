@@ -137,7 +137,9 @@ function RoundBanner({ s }: { s: GameState }) {
   const net = s.roundNet ?? 0
   const bj = s.hands.some((h) => h.result === 'blackjack')
   const dealerBJ = s.dealer.length === 2 && handTotal(s.dealer).total === 21
-  const title = bj ? 'Blackjack!' : net > 0 ? 'You win' : net < 0 ? (dealerBJ ? 'Dealer blackjack' : 'Dealer wins') : 'Push'
+  const allBust = s.hands.every((h) => h.result === 'bust')
+  // The dealer plays out even after you bust, so "Dealer wins" would be wrong next to a busted dealer.
+  const title = bj ? 'Blackjack!' : allBust ? 'You busted' : net > 0 ? 'You win' : net < 0 ? (dealerBJ ? 'Dealer blackjack' : 'Dealer wins') : 'Push'
   return (
     <div className={`round-banner ${net > 0 ? 'up' : net < 0 ? 'down' : 'even'}`} key={s.round}>
       <div className="round-title">{title}</div>

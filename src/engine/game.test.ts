@@ -38,8 +38,8 @@ describe('payouts', () => {
 
   it('surrender returns half', () => {
     let s = dealWith(['10', '10', '6', '7'])
-    s = gameReducer(s, { type: 'PLAY', action: 'surrender' })
-    expect(s.phase).toBe('settled')
+    s = finishDealer(gameReducer(s, { type: 'PLAY', action: 'surrender' }))
+    expect(s.hands[0].result).toBe('surrender')
     expect(s.bankroll).toBe(950)
   })
 
@@ -141,7 +141,7 @@ describe('martingale', () => {
     let s = dealWith(['9', 'K', '9', 'A']) // dealer blackjack: loss
     expect(s.lossStreak).toBe(1)
     s = gameReducer(s, { type: 'DEAL', newShoe: stacked(['10', '10', '6', '7']) })
-    s = gameReducer(s, { type: 'PLAY', action: 'surrender' }) // loss
+    s = finishDealer(gameReducer(s, { type: 'PLAY', action: 'surrender' })) // loss
     expect(s.lossStreak).toBe(2)
     s = gameReducer(s, { type: 'DEAL', newShoe: stacked(['A', '9', 'K', '7']) }) // blackjack: win
     expect(s.lossStreak).toBe(0)
@@ -174,5 +174,17 @@ describe('dealer 22 pushes', () => {
     const s = dealWith(['A', '6', 'K', '10'], 100, push22)
     expect(s.hands[0].result).toBe('blackjack')
     expect(s.bankroll).toBe(1150)
+  })
+})
+
+describe('dealer plays out', () => {
+  it('draws to completion even after you bust, without changing the loss', () => {
+    let s = dealWith(['10', '6', '6', '10', 'K', '5']) // 16 vs 16, hit K -> bust; dealer then draws 5 -> 21
+    s = gameReducer(s, { type: 'PLAY', action: 'hit' })
+    expect(s.phase).toBe('dealer')
+    s = finishDealer(s)
+    expect(s.dealer).toHaveLength(3)
+    expect(s.hands[0].result).toBe('bust')
+    expect(s.bankroll).toBe(900)
   })
 })

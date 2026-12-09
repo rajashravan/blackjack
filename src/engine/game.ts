@@ -132,10 +132,10 @@ function advance(s: GameState) {
     if (!h.done) return
     s.active++
   }
-  const live = s.hands.some((h) => !h.surrendered && handTotal(h.cards).total <= 21)
+  // The dealer always plays out, even when every hand busted or surrendered, so you can see what would have happened.
+  // Busted and surrendered hands are already decided, so this never changes a result.
   s.holeRevealed = true
-  if (live) s.phase = 'dealer'
-  else settle(s)
+  s.phase = 'dealer'
 }
 
 function dealerShouldHit(s: GameState): boolean {
