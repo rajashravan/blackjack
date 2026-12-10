@@ -41,6 +41,8 @@ export interface GameState {
   round: number
   /** Rounds lost in a row (pushes don't break it), for the martingale bet suggestion. */
   lossStreak?: number
+  /** Martingale's next bet while a losing streak is open: double the bet that just lost, or the same bet again after a push. */
+  martingaleNext?: number
 }
 
 export type GameAction =
@@ -192,6 +194,7 @@ function settle(s: GameState) {
   }
   s.roundNet = roundNet
   s.lossStreak = roundNet < 0 ? (s.lossStreak ?? 0) + 1 : roundNet > 0 ? 0 : (s.lossStreak ?? 0)
+  s.martingaleNext = roundNet < 0 ? s.lastBet * 2 : s.lossStreak > 0 ? s.lastBet : undefined
   s.phase = 'settled'
 }
 
@@ -323,9 +326,9 @@ export function gameReducer(state: GameState, a: GameAction): GameState {
         bankroll: state.bankroll + (state.phase === 'settled' || state.phase === 'betting' ? 0 : activeStake(state)),
       }
     case 'RESET_BANKROLL':
-      return { ...state, ...CLEAR_TABLE, bankroll: a.amount, bet: 0, lossStreak: 0 }
+      return { ...state, ...CLEAR_TABLE, bankroll: a.amount, bet: 0, lossStreak: 0, martingaleNext: undefined }
     case 'RESET_STREAK':
-      return { ...state, lossStreak: 0 }
+      return { ...state, lossStreak: 0, martingaleNext: undefined }
   }
 }
 
@@ -355,7 +358,7 @@ export function tableVisibleValues(s: GameState): number[] {
 }
 
 export interface MartingaleAdvice {
-  /** What the system says to bet next: the base bet doubled once per loss in the current streak. */
+  /** What the system says to bet next: the base bet, or double the bet that just lost while a losing streak is open. */
   bet: number
   streak: number
   /** How many doubling bets in a row, starting with this one, the bankroll can cover. */
@@ -364,8 +367,11 @@ export interface MartingaleAdvice {
   biggestBet: number
 }
 
-export function martingaleAdvice(base: number, streak: number, bankroll: number): MartingaleAdvice {
-  const bet = base * 2 ** streak
+export function martingaleAdvice(base: number, s: Pick<GameState, 'lossStreak' | 'martingaleNext' | 'bankroll'>): MartingaleAdvice {
+  const streak = s.lossStreak ?? 0
+  const bankroll = s.bankroll
+  // Games saved before martingaleNext existed fall back to doubling the base once per loss.
+  const bet = streak === 0 ? base : (s.martingaleNext ?? base * 2 ** streak)
   let betsCovered = 0
   let spent = 0
   while (spent + bet * 2 ** betsCovered <= bankroll) {

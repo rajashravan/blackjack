@@ -148,9 +148,23 @@ describe('martingale', () => {
   })
 
   it('says what to bet and how long the bankroll lasts', () => {
-    expect(martingaleAdvice(10, 3, 1000)).toEqual({ bet: 80, streak: 3, betsCovered: 3, biggestBet: 320 }) // 80+160+320 = 560
-    expect(martingaleAdvice(10, 0, 1000).betsCovered).toBe(6) // 10..320 = 630
-    expect(martingaleAdvice(10, 7, 1000).betsCovered).toBe(0) // $1,280 > bankroll
+    expect(martingaleAdvice(10, { lossStreak: 3, martingaleNext: 80, bankroll: 1000 })).toEqual({ bet: 80, streak: 3, betsCovered: 3, biggestBet: 320 }) // 80+160+320 = 560
+    expect(martingaleAdvice(10, { lossStreak: 0, bankroll: 1000 }).betsCovered).toBe(6) // 10..320 = 630
+    expect(martingaleAdvice(10, { lossStreak: 7, martingaleNext: 1280, bankroll: 1000 }).betsCovered).toBe(0) // $1,280 > bankroll
+  })
+
+  it('doubles the bet that lost, not the base bet', () => {
+    const base = 10
+    let s = gameReducer(initialState(), { type: 'ADD_CHIP', amount: 50 })
+    s = gameReducer(s, { type: 'DEAL', newShoe: stacked(['9', 'K', '9', 'A']) }) // $50 loses to dealer blackjack
+    expect(martingaleAdvice(base, s).bet).toBe(100)
+    s = gameReducer(s, { type: 'CLEAR_BET' })
+    s = gameReducer(s, { type: 'ADD_CHIP', amount: 100 })
+    s = gameReducer(s, { type: 'DEAL', newShoe: stacked(['10', '10', '7', '7']) })
+    s = finishDealer(gameReducer(s, { type: 'PLAY', action: 'stand' })) // 17 v 17: push
+    expect(martingaleAdvice(base, s).bet).toBe(100)
+    s = gameReducer(s, { type: 'DEAL', newShoe: stacked(['A', '9', 'K', '7']) }) // blackjack: win
+    expect(martingaleAdvice(base, s).bet).toBe(base)
   })
 })
 

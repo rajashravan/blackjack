@@ -57,7 +57,7 @@ export function Widget({ win = window, onClose, onResize }: { win?: Window; onCl
 
   const legal = legalActions(s)
   const between = s.phase === 'betting' || s.phase === 'settled'
-  const mg = prefs.martingale ? martingaleAdvice(prefs.martingaleBase, s.lossStreak ?? 0, s.bankroll) : undefined
+  const mg = prefs.martingale ? martingaleAdvice(prefs.martingaleBase, s) : undefined
   const affordable = Math.min(bet, s.bankroll)
 
   const deal = useCallback((amount = affordable) => {

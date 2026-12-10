@@ -43,7 +43,7 @@ export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
     () => savePrefs({ beginner, quiz, rules: s.rules, bankroll: s.bankroll, martingale, martingaleBase }),
     [beginner, quiz, s.rules, s.bankroll, martingale, martingaleBase],
   )
-  const martingaleTip = martingale ? martingaleAdvice(martingaleBase, s.lossStreak ?? 0, s.bankroll) : undefined
+  const martingaleTip = martingale ? martingaleAdvice(martingaleBase, s) : undefined
   useEffect(() => saveJSON(STATS_KEY, stats), [stats])
 
   const legal = useMemo(() => legalActions(s), [s])
