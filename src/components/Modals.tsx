@@ -281,7 +281,7 @@ function Setting({ label, hint, children }: { label: string; hint?: string; chil
   )
 }
 
-export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label?: string }) {
+export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label?: ReactNode }) {
   return (
     <label className="switch">
       <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />

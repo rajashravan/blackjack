@@ -47,5 +47,7 @@ function Root() {
 
 const isWidget = window.location.hash === '#widget'
 if (isWidget) document.documentElement.classList.add('is-widget')
+// Scopes the phone layout to the browser build, so the desktop app never picks it up.
+else if (!desktop) document.documentElement.classList.add('is-web')
 
 createRoot(document.getElementById('root')!).render(isWidget ? <Widget onClose={desktop?.closeWidget} onResize={desktop?.resizeWidget} /> : <Root />)

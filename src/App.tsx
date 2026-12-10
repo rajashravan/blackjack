@@ -181,7 +181,16 @@ export function App({ onOpenWidget }: { onOpenWidget?: () => void }) {
             <span className="muted small">Bankroll</span>
             <span className="bankroll-amt">${s.bankroll.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
           </div>
-          <Toggle on={beginner} onChange={setBeginner} label="Beginner mode" />
+          <Toggle
+            on={beginner}
+            onChange={setBeginner}
+            label={
+              <>
+                <span className="label-long">Beginner mode</span>
+                <span className="label-short">Coach</span>
+              </>
+            }
+          />
           {onOpenWidget && (
             <button
               className="icon-btn"
